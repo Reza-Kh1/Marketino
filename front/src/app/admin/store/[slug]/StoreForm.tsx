@@ -23,8 +23,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
     const router = useRouter();
     const { mutate: updateStore, isPending } = useUpdateStore();
     const { mutate: createStore, isPending: pendingCreate } = useCreateStore();
-
-    const { register, reset, setValue, watch, getValues, handleSubmit, setValues } = useForm<StoreFormValues>({
+    const { register, reset, setValue, watch, getValues, handleSubmit, formState: { errors } } = useForm<StoreFormValues>({
         resolver: zodResolver(storeFormSchema),
         defaultValues: {
             name: '',
@@ -45,7 +44,6 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
             workingHours: '',
         }
     });
-
     const isVerified = watch('isVerified')
     const hasPhysicalStore = watch('hasPhysicalStore')
     const businessType = watch('businessType')
@@ -71,7 +69,8 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                 instagram: store.instagram || '',
                 telegram: store.telegram || '',
                 workingHours: store.workingHours || '',
-                commissionRate: store.commissionRate || 0,
+                commissionRate: store.commissionRate,
+                taxRate: store.taxRate,
                 status: store.status || '',
                 statusReason: store.statusReason || '',
                 hasPhysicalStore: store.hasPhysicalStore ? 'true' : 'false',
@@ -79,7 +78,8 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                 bale: store.bale || '',
                 shippingTime: store.shippingTime || '',
                 robika: store.robika || '',
-                whatsApp: store.whatsApp || ''
+                whatsApp: store.whatsApp || '',
+                ownerId: store.ownerId
             });
         }
     }, [store, reset]);
@@ -88,7 +88,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
         const body = {
             ...data,
             isVerified: data.isVerified === 'true' ? true : false,
-            hasPhysicalStore: data.hasPhysicalStore === 'true' ? true : false
+            hasPhysicalStore: data.hasPhysicalStore === 'true' ? true : false,
         }
         if (store?.id) {
             updateStore({ id: store.id, data: body }, {
@@ -119,11 +119,13 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                     <p className="text-sm text-muted-foreground mt-1">اطلاعات فروشگاه را وارد کنید</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <Badge variant="outline" className="mr-auto">
-                        {store?.status === 'pending' && 'در انتظار تایید'}
-                        {store?.status === 'approved' && 'تایید شده'}
-                        {store?.status === 'rejected' && 'رد شده'}
-                    </Badge>
+                    {store?.id &&
+                        <Badge variant="outline" className="mr-auto">
+                            {store?.status === 'pending' && 'در انتظار تایید'}
+                            {store?.status === 'approved' && 'تایید شده'}
+                            {store?.status === 'rejected' && 'رد شده'}
+                        </Badge>
+                    }
                     <CustomButton
                         name={isPending || pendingCreate ? 'در حال بروزرسانی...' : 'بروزرسانی فروشگاه'}
                         disabled={isPending}
@@ -138,18 +140,30 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                 <div className="lg:col-span-2 space-y-6">
                     {/* Basic Info */}
                     <div className="card p-4 space-y-4">
+                        {!isStore && !store &&
+                            <InputForm
+                                label='آیدی کاربر'
+                                name='ownerId'
+                                placeholder="uuid"
+                                register={register}
+                                required
+                                error={errors.ownerId}
+                            />
+                        }
                         <InputForm
                             label='نام فروشگاه'
                             name='name'
                             placeholder="مثال: فروشگاه الکترونیک بازار"
                             register={register}
                             required
+                            error={errors.name}
                         />
                         <InputForm
                             label='اسلاگ (باید به صورت یکتا باشد)'
                             name='slug'
                             placeholder="مثال: marketino-electronics"
                             register={register}
+                            error={errors.slug}
                         />
                         <InputForm
                             label='توضیحات فروشگاه'
@@ -158,6 +172,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                             rows={4}
                             placeholder="مثال: فروشگاه تخصصی محصولات الکترونیک با بهترین قیمت"
                             register={register}
+                            error={errors.description}
                         />
                     </div>
                     <div className="card p-4 space-y-4 grid grid-cols-2 gap-2">
@@ -166,18 +181,22 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                             name='phone'
                             placeholder="02112345678"
                             register={register}
+                            error={errors.phone}
                         />
                         <InputForm
                             label='ایمیل'
                             name='email'
                             placeholder="info@marketino.com"
                             register={register}
+                            error={errors.email}
                         />
                         <div className='w-full col-span-2'>
                             <ProvinceInput
                                 changeCity={(value) => setValue('cityId', value)}
                                 changeProvince={(value) => setValue('provinceId', value)}
                                 valueCity={cityId} valueProvince={provinceId}
+                                errorProvince={errors.provinceId}
+                                errorCity={errors.cityId}
                             />
                         </div>
                         {hasPhysicalStore === 'true' && (
@@ -189,6 +208,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                                 classDiv='col-span-2'
                                 placeholder="آدرس کامل فروشگاه"
                                 register={register}
+                                error={errors.address}
                             />
                         )}
                     </div>
@@ -250,6 +270,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                     </MotionWrapper>
                     <div className="card p-4 space-y-4">
                         <SelectCustom
+                            error={errors.hasPhysicalStore}
                             children={[
                                 { id: 'true', name: 'بله دارم' },
                                 { id: 'false', name: 'ندارم' },
@@ -260,6 +281,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                             setValue={(e) => setValue('hasPhysicalStore', e)}
                         />
                         <SelectCustom
+                            error={errors.businessType}
                             children={[
                                 { id: 'individual', name: 'حقیقی' },
                                 { id: 'company', name: 'حقوقی' },
@@ -276,6 +298,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                                 name='nationalId'
                                 placeholder="1234567890"
                                 register={register}
+                                error={errors.nationalId}
                             />
                         )}
                         {businessType === 'company' && (
@@ -284,6 +307,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                                 name='economicCode'
                                 placeholder="1234567890"
                                 register={register}
+                                error={errors.economicCode}
                             />
                         )}
                         <InputForm
@@ -308,42 +332,49 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                             name='instagram'
                             placeholder="https://instagram.com/marketino"
                             register={register}
+                            error={errors.instagram}
                         />
                         <InputForm
                             label='تلگرام'
                             name='telegram'
                             placeholder="https://t.me/marketino"
                             register={register}
+                            error={errors.telegram}
                         />
                         <InputForm
                             label='واتس اپ'
                             name='whatsApp'
                             placeholder="https://whats_app/marketino"
                             register={register}
+                            error={errors.whatsApp}
                         />
                         <InputForm
                             label='بله'
                             name='bale'
                             placeholder="https://bale/marketino"
                             register={register}
+                            error={errors.bale}
                         />
                         <InputForm
                             label='روبیکا'
                             name='robika'
                             placeholder="https://robika/marketino"
                             register={register}
+                            error={errors.robika}
                         />
                         <InputForm
                             label='زمان ارسال'
                             name='shippingTime'
                             placeholder="۸:۰۰ تا ۲۲:۰۰"
                             register={register}
+                            error={errors.shippingTime}
                         />
                         <InputForm
                             label='ساعت کاری'
                             name='workingHours'
                             placeholder="۸:۰۰ تا ۲۲:۰۰"
                             register={register}
+                            error={errors.workingHours}
                         />
                     </div>
                     {!isStore && (
@@ -355,12 +386,22 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                                 name='statusReason'
                                 placeholder="مدارک تایید شدن..."
                                 register={register}
+                                error={errors.statusReason}
                             />
                             <InputForm
                                 label='درصد کمیسیون'
                                 name='commissionRate'
                                 placeholder="7"
-                                type='number'
+                                type='text'
+                                error={errors.commissionRate}
+                                min={0}
+                                register={register}
+                            />
+                            <InputForm
+                                label='درصد مالیات'
+                                name='taxRate'
+                                placeholder="7.5"
+                                type='text'
                                 min={0}
                                 register={register}
                             />
@@ -372,6 +413,7 @@ export default function StorForm({ store, isStore = false }: { store?: Store, is
                                 placeHolder=''
                                 value={isVerified}
                                 label='تایید فروشگاه'
+                                error={errors.isVerified}
                                 setValue={(e) => setValue('isVerified', e)}
                             />
                         </div>

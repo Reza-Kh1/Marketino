@@ -45,9 +45,7 @@ export class OrdersService {
             this.prisma.address.findFirst({ where: { id: addressId, userId }, include: { city: { select: { name: true } }, province: { select: { name: true } } } }),
             this.prisma.store.findMany({
                 where: { id: { in: storeIds } }, select: {
-                    id: true, name: true, commissionRate: true, taxRate: true
-                    //  Change Lang
-                    //  nameEn: true,                
+                    id: true, name: true, commissionRate: true, taxRate: true,
                 }
             }),
             this.prisma.cartItem.findMany({
@@ -88,13 +86,11 @@ export class OrdersService {
                 }
             }) : null
         ]) as any
-
         if (!address) throw new BadRequestException('آدرس نامعتبر است')
         if (stores.length !== storeIds.length) throw new BadRequestException('فروشگاه نامعتبر است')
         if (orders.length !== storeIds.length) throw new BadRequestException('فروشگاه تکراری وجود دارد')
         if (!cartItems.length) throw new BadRequestException('سبد خرید خالی است')
         if (discountId && !rawDiscount) throw new BadRequestException('کد تخفیف معتبر نیست')
-
         const discount = rawDiscount?.status === 'PRODUCT' ? null : rawDiscount
         const now = new Date()
         if (discount) {
@@ -105,7 +101,6 @@ export class OrdersService {
                 if (used >= discount.perUserLimit) throw new BadRequestException('سقف استفاده شما از این کد تخفیف تکمیل شده است')
             }
         }
-
         const D = (v: any) => new Prisma.Decimal(v || 0)
         const R = (v: Prisma.Decimal) => v.toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
         const isPercent = (t: any) => String(t).toLowerCase() === 'percentage'
@@ -192,10 +187,9 @@ export class OrdersService {
 
             return {
                 storeId,
-                shippingCost: R(shippingCost), shippingName: order.shippingName, shippingId: order.shippingId, estimatedDays: String(order.shippingTime),
+                shippingCost: R(shippingCost), shippingName: order.shippingName, shippingId: order.shippingId,
+                estimatedDays: String(order.shippingTime),
                 storeName: store.name,
-                //  Change Lang
-                // storeNameEn: store.nameEn,
                 commission: commissionRate.toDecimalPlaces(2),
                 commissionAmount: R(commissionAmount),
                 commissionDiscountAmount: R(commissionDiscount),
@@ -342,6 +336,9 @@ export class OrdersService {
     async createCheckout(userId: string, body: CreateCheckoutDto) {
         const { address, checkout, stores } = await this.calculateCheckout(userId, body);
         this.validateCheckoutResult(checkout, stores, address);
+        const returnGraceDays = Number(this.configService.get('return.returnGraceDays')) || 2
+        const dayMS = Number(this.configService.get('return.dayMS')) || 86_400_000
+        const returnGraceDefualt = Number(this.configService.get('return.returnGraceDefualt')) || 7
 
         // return {
         //     address,
@@ -370,6 +367,8 @@ export class OrdersService {
             });
             const createdOrders = [] as any;
             for (const store of stores) {
+                const windrowCustom = new Date(Date.now() + Number(returnGraceDays + store.estimatedDays) * dayMS)
+                const windrowDefualt = new Date(Date.now() + returnGraceDefualt * dayMS)
                 const order = await tx.order.create({
                     data: {
                         orderNumber: this.generateCheckoutNumber(),
@@ -377,9 +376,8 @@ export class OrdersService {
                         shippingCost: store.shippingCost,
                         shippingName: store.shippingName,
                         storeName: store.storeName,
-                        //  Change Lang
-                        // storeNameEn: store.storeNameEn,
                         commission: store.commission,
+                        returnDeadline: store.estimatedDays ? windrowCustom : windrowDefualt,
                         commissionAmount: store.commissionAmount,
                         subtotal: store.subtotal,
                         totalPrice: store.totalPrice,
@@ -395,8 +393,6 @@ export class OrdersService {
                             create: store.orderItems.map((item) => ({
                                 sku: item.sku,
                                 name: item.name,
-                                //  Change Lang
-                                // nameEn: item.nameEn,
                                 price: item.price,
                                 originalPrice: item.originalPrice,
                                 total: item.total,
@@ -673,9 +669,9 @@ export class OrdersService {
                         totalPrice: true,
                         commissionAmount: true,
                         taxAmount: true,
-                        // اگر payoutAmount را به schema اضافه کردید اینجا بخوانید
                         store: {
                             select: {
+                                id: true,
                                 owner: {
                                     select: {
                                         id: true,
@@ -698,8 +694,6 @@ export class OrdersService {
             throw new BadRequestException('سفارشی برای این پرداخت پیدا نشد.');
         }
 
-        const fallbackDeadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
         for (const order of checkout.orders) {
             const seller = order.store.owner;
             const wallet = seller.wallet;
@@ -716,16 +710,18 @@ export class OrdersService {
             if (total.lte(0) || commission.lt(0) || tax.lt(0) || sellerAmount.lt(0)) {
                 throw new BadRequestException(`مبالغ مالی سفارش ${order.id} معتبر نیستند.`);
             }
-
-            const settlementDate = order.returnDeadline ?? fallbackDeadline;
-
+            await tx.storeRating.update({
+                where: { storeId: order.store.id },
+                data: {
+                    saleCount: { increment: 1 }
+                }
+            })
             // سهم خالص فروشنده → pending
             await tx.wallet.update({
                 where: { id: wallet.id },
                 data: { pendingBalance: { increment: sellerAmount } },
             });
 
-            // 1. sale_settlement (صف ۶ساعته/ساعتی این را تسویه می‌کند)
             await tx.walletTransaction.create({
                 data: {
                     type: 'sale_settlement',
@@ -735,11 +731,10 @@ export class OrdersService {
                     userId: seller.id,
                     walletId: wallet.id,
                     orderId: order.id,
-                    settlementDate,
+                    settlementDate: order.returnDeadline,
                 },
             });
 
-            // 2. کمیسیون (ردیفی، بدون حرکت موجودی)
             if (commission.gt(0)) {
                 await tx.walletTransaction.create({
                     data: {
@@ -754,7 +749,6 @@ export class OrdersService {
                 });
             }
 
-            // 3. مالیات (ردیفی)
             if (tax.gt(0)) {
                 await tx.walletTransaction.create({
                     data: {
@@ -770,7 +764,6 @@ export class OrdersService {
             }
         }
 
-        // پلتفرم: سود + مالیات
         await tx.walletTransaction.createMany({
             data: [
                 {

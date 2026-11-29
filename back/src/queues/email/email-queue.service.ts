@@ -12,17 +12,14 @@ export type OtpEmailJob = {
 
 @Injectable()
 export class EmailQueueService {
-  constructor(@InjectQueue(EMAIL_QUEUE) private readonly queue: Queue) {}
+  constructor(@InjectQueue(EMAIL_QUEUE) private readonly queue: Queue) { }
 
-  /** فقط enqueue — API را بلاک نمی‌کند */
   async enqueueOtp(data: OtpEmailJob) {
     await this.queue.add(EMAIL_JOB.OTP, data, {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },
-      removeOnComplete: { count: 100 },
-      removeOnFail: { count: 200 },
-      // jobId ثابت → جلوگیری از duplicate هم‌زمان برای یک ایمیل+purpose
-      jobId: `otp:${data.purpose}:${data.to}`,
+      removeOnComplete: true,
+      removeOnFail: { age: 24 * 3600, count: 200 },
     });
   }
 

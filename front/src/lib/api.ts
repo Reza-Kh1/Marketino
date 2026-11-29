@@ -1073,7 +1073,7 @@ const api = {
 
 export const authApi = {
   login: (login: string, password: string) =>
-    api.post<{ user: User; token: string; success: boolean }>('/auth/login', { login, password }),
+    api.post<{ user: User; token: string; success: boolean }>('/auth/login-email', { email: login, password }),
   register: (data: any) => api.post<{ user: User; token: string; success: boolean }>('/auth/register', data),
   sendEmailOTP: (email: string) =>
     api.post<{ message: string; expiresIn: number }>('/auth/send-email-otp', { email }),
@@ -1086,7 +1086,7 @@ export const authApi = {
   registerSellerOTP: (data: any) =>
     api.post<{ user: User; token: string; success: boolean }>('/auth/register-seller-otp', data),
   me: () => api.get<{ user: User }>('/auth/me'),
-  logout: () => api.post<{ message: string }>('/auth/logout'),
+  logout: () => api.delete<{ message: string }>('/auth/logout'),
   becomeSeller: (data: any) => api.post<{ user: User }>('/users/become-seller', data),
   changePassword: (oldPassword: string, newPassword: string) =>
     api.post<{ message: string }>('/auth/change-password', { oldPassword, newPassword }),

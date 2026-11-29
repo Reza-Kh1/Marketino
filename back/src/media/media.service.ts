@@ -56,12 +56,12 @@ export class MediaService {
     return mediaRecord;
   }
 
-  async deleteMedia(id: string) {
-    const media = await this.prisma.productImage.findUnique({ where: { url: id } });
+  async deleteMedia(url: string) {    
+    const media = await this.prisma.productImage.findUnique({ where: { url: url } });
 
     if (!media) throw new NotFoundException('فایل پیدا نشد');
 
-    await this.prisma.productImage.delete({ where: { url: id } });
+    await this.prisma.productImage.delete({ where: { url: url } });
 
     const deleted = await this.storageService.delete(media.url);
     if (!deleted) {

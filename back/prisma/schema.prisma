@@ -19,10 +19,10 @@ model User {
   id             String   @id @default(uuid())
   username       String   @unique
   email          String   @unique
+  phone          String?  @unique
   password       String?
   firstName      String?  @map("first_name")
   lastName       String?  @map("last_name")
-  phone          String?
   avatar         String?
   role           UserRole @default(buyer)
   permissions    String[]
@@ -73,7 +73,7 @@ model Store {
   banner           String?     @map("banner")
   businessType     String?     @map("business_type") // حقیقی / حقوقی
   economicCode     String?     @map("economic_code")
-  commissionRate   Decimal     @default(0) @map("commission_rate") @db.Decimal(12, 2)
+  commissionRate   Decimal     @default(0) @map("commission_rate") @db.Decimal(5, 2)
   status           StoreStatus @default(pending) @map("status")
   statusReason     String?     @map("status_reason")
   isActive         Boolean     @default(false) @map("is_active")
@@ -929,21 +929,46 @@ model Qna {
 }
 
 model Banner {
-  id        String         @id @default(uuid())
-  image     String
-  link      String?
-  position  BannerPosition @default(home_top)
-  isActive  Boolean        @default(true) @map("is_active")
-  sortOrder Int            @default(0) @map("sort_order")
-  title     String         @map("title")
-  subtitle  String?        @map("subtitle")
+  id          String           @id @default(uuid())
+  image       String           @map("image")
+  imageMobile String?          @map("image_mobile")
+  title       String           @map("title")
+  sortOrder   Int              @default(0) @map("sort_order")
+  isActive    Boolean          @default(true) @map("is_active")
+  link        String?          @map("link")
+  ctaText     String?          @map("cta_text")
+  ctaColor    String?          @map("cta_color")
+  ctaBg       String?          @map("cta_bg")
+  subtitle    String?          @map("subtitle")
+  campaign    String?          @map("campaign")
+  clickCount  Int              @default(0) @map("click_count")
+  position    BannerPosition[] @default([])
 
   startsAt  DateTime? @map("starts_at")
   endsAt    DateTime? @map("ends_at")
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime  @updatedAt @map("updated_at")
 
+  @@index([isActive, startsAt, endsAt])
   @@map("banners")
+}
+
+model SeoMetadata {
+  id       String      @id @default(uuid())
+  pagePath String      @unique @map("page_path")
+
+  title       String?  @map("title")
+  description String?  @map("description")
+  keywords    String?  @map("keywords")
+  ogImage     String?  @map("og_image")
+  canonical   String?  @map("canonical")
+  noIndex     Boolean  @default(false) @map("no_index")
+  noFollow    Boolean  @default(false) @map("no_follow")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([pagePath])
+  @@map("seo_metadata")
 }
 
 model SiteSetting {
@@ -1077,10 +1102,13 @@ enum RefundMethod {
 }
 
 enum BannerPosition {
-  home_top
-  home_middle
-  sidebar
-  mobile
+  HOME
+  SIDEBAR
+  MOBILE
+  OFF
+  PRODUCT
+  ALL
+  STORES
 }
 
 enum OtpType {

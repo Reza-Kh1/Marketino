@@ -8,13 +8,14 @@ const BASE_URL = "/stores";
 export interface Store {
   id: string;
   ownerId: string;
-  name: string;  slug: string;
+  name: string; slug: string;
   logo: string | null;
   banner: string | null;
-  description: string | null;  businessType: string | null;
+  description: string | null; businessType: string | null;
   nationalId: string | null;
   economicCode: string | null;
-  commissionRate: number;
+  commissionRate: string;
+  taxRate: string;
   status: "pending" | "approved" | "rejected";
   statusReason: string | null;
   isActive: boolean;
@@ -83,10 +84,13 @@ export interface StoreReview {
 }
 
 export interface FormStoreDTO {
-  name: string;  slug?: string;
+  name: string;
+  ownerId: string
+  slug?: string;
   logo?: string;
   banner?: string;
-  description?: string;  businessType?: string;
+  description?: string;
+  businessType?: string;
   nationalId?: string;
   economicCode?: string;
   province?: string;
@@ -99,6 +103,9 @@ export interface FormStoreDTO {
   workingHours?: string;
   isVerified?: boolean
   hasPhysicalStore?: boolean
+  taxRate?: string
+  commissionRate?: string
+  statusReason?: string
 }
 
 export interface FormStoreReviewDTO {
@@ -116,14 +123,15 @@ export interface FormStoreReviewDTO {
 export interface StoreResponseEntity {
   id: string;
   banner: string | null
-  name: string;  slug: string;
+  name: string; slug: string;
   logo: string | null;
   status: 'pending' | 'approved' | 'rejected';
   statusReason: string | null;
   isActive: boolean;
   isVerified: boolean;
   businessType: string | null;
-  commissionRate: number;
+  commissionRate: string;
+  taxRate: string
   province?: { name: true, }
   city?: { name: true }
   createdAt: Date;
@@ -155,6 +163,10 @@ export interface AllStoreReviewEntity {
   storesReview: StoreReview[]
 }
 
+export interface MyRequestEntity {
+  statusReason: string
+}
+
 
 export const storeService = {
   list: (params?: Record<string, any>) => {
@@ -171,7 +183,8 @@ export const storeService = {
     const queryString = new URLSearchParams(cleanFilters).toString();
     return apiClient.get<AllStoreResponseEntity>(`${BASE_URL}/admin?${queryString}`)
   },
-  getBySlug: (slug: string) => apiClient.get<Store>(`${BASE_URL}/${slug}`),
+  getBySlug: (slug: string, notUser = false) => apiClient.get<Store>(`${BASE_URL}/${slug}?notUser=${notUser}`),
+  myRequest: () => apiClient.get<MyRequestEntity>(`${BASE_URL}/my-request`),
   create: (data: FormStoreDTO) => apiClient.post<Store>(BASE_URL, data),
   update: (id: string, data: FormStoreDTO) => { return apiClient.put<Store>(`${BASE_URL}/${id}`, data) },
   updateStatus: (id: string, status: string) => apiClient.put<Store>(`${BASE_URL}/${id}/status`, { status }),

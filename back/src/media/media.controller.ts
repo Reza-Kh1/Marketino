@@ -13,6 +13,7 @@ import { SearchMediaDto } from './dto/search.media.dto';
 import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '@/auth/guards/roles.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
+import { query } from 'express';
 
 @ApiTags('Media')
 @Controller('media')
@@ -53,12 +54,12 @@ export class MediaController {
     return this.mediaService.uploadImage(file, dto);
   }
 
-  @Delete('/:id')
+  @Delete('/')
   @ApiOperation({ summary: 'حذف فایل از S3 و دیتابیس' })
   deleteMedia(
-    @Param('id') id: string,
+    @Query('url') url: string,
   ) {
-    return this.mediaService.deleteMedia(id);
+    return this.mediaService.deleteMedia(url);
   }
 
   @Get('/')

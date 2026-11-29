@@ -583,8 +583,8 @@ export default function SearchClient({ initialQuery = '', breadcrumb, categoryNa
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div className="rounded-3xl border border-border/60 bg-linear-to-br from-cyan-500/8 via-card to-violet-500/8 p-6 sm:p-10 flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="text-center sm:text-right space-y-1.5">
-                <h2 className="text-lg sm:text-xl font-black">فروشنده شو</h2>
-                <p className="text-sm text-muted-foreground max-w-md">کالای خودت را در بازارچه عرضه کن.</p>
+                <h2 className="text-lg sm:text-xl font-black">اینستاگرام مارو از دست نده</h2>
+                <p className="text-sm text-muted-foreground max-w-md">جدیدترین محصولات، تخفیف‌ها و پیشنهادهای ویژه رو اول از همه در پیج ما ببین.</p>
               </div>
               <CustomButton link="/register" name="شروع فروش" color="blueRadinat" iconStart={<Store className="w-4 h-4" />} />
             </div>

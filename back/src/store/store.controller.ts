@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { StoreService } from './store.service';
 import { AnswerStoreReviewDto, CreateStoreDto, CreateStoreReviewDto, SearchAdminStore, SearchAdminStoreReview, SearchUserStore, UpdateStoreDto, UpdateStoreStatusDto } from './dto/store.dto';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
@@ -18,8 +18,8 @@ export class StoreController {
   @ApiOperation({ summary: 'Create store', description: 'Create a seller store. New stores are created as pending and inactive.' })
   @ApiBody({ type: CreateStoreDto })
   @ApiResponse({ status: 201, description: 'Store created successfully.' })
-  async createStore(@CurrentUser('id') id: string, @Body() dto: CreateStoreDto) {
-    return this.storeService.createStore(id, dto);
+  async createStore(@Body() dto: CreateStoreDto) {
+    return this.storeService.createStore(dto);
   }
 
   @Get()
@@ -27,6 +27,13 @@ export class StoreController {
   @ApiResponse({ status: 200, description: 'Paginated list of stores.' })
   async getStoreUsers(@Query() query: SearchUserStore) {
     return this.storeService.getStoreUsers(query);
+  }
+
+  @Get('my-request/')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Get My Request' })
+  async getMyRequest(@CurrentUser('id') userId: string) {
+    return this.storeService.getMyRequest(userId);
   }
 
   @Get('/admin')
@@ -60,13 +67,14 @@ export class StoreController {
   @ApiParam({ name: 'slug', description: 'Store slug' })
   @ApiResponse({ status: 200, description: 'Store information.' })
   @ApiResponse({ status: 404, description: 'Store not found.' })
-  async getStore(@Param('slug') slug: string) {
-    return this.storeService.getStore(slug);
+  @ApiQuery({ required: false, name: 'detail', type: Boolean })
+  async getStore(@Param('slug') slug: string, @Query('notUser') notUser: boolean) {
+    return this.storeService.getStore(slug, notUser);
   }
 
   @Put(':id')
   @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
+  @Roles('admin', 'superAdmin', 'seller')
   @ApiOperation({ summary: 'Update store', description: 'Update store information.' })
   @ApiParam({ name: 'id', description: 'Store ID' })
   @ApiBody({ type: UpdateStoreDto })

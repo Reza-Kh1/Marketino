@@ -26,9 +26,9 @@ export class ProductsController {
     return this.productsService.findAll(filters);
   }
 
+  @Get('admin')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
-  @Get('admin')
   @ApiOperation({ summary: 'لیست تمام محصولات' })
   async getProducts(@Query() query: ProductSearchDto) {
     return this.productsService.getProducts(query);
@@ -36,54 +36,53 @@ export class ProductsController {
 
 
   @Patch('admin/:id/approve')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'تأیید محصول' })
   async approveProduct(@Param('id') id: string) {
     return this.productsService.approveProduct(id);
   }
 
   @Patch('admin/:id/feature')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'ویژه کردن / خارج کردن محصول' })
   async featureProduct(@Param('id') id: any) {
     return this.productsService.featureProduct(id);
   }
 
-  /**
-   * دریافت جزئیات یک محصول با slug یا id - عمومی
-   */
-  @Public()
-  @Get(':idOrSlug')
+  @Get('admin/:id')
   @ApiOperation({ summary: 'جزئیات محصول' })
-  async findOneOrBySlug(@Param('idOrSlug') idOrSlug: string) {
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const product = uuidRegex.test(idOrSlug)
-      ? await this.productsService.findOne(idOrSlug)
-      : await this.productsService.findBySlug(idOrSlug);
-    // افزایش تعداد بازدید
+  async getProductAdmin(@Param('id') id: string) {
+    return this.productsService.findOne(id);
+  }
+
+  @Public()
+  @Get(':slug')
+  @ApiOperation({ summary: 'جزئیات محصول' })
+  async findOneOrBySlug(@Param('slug') slug: string) {
+    const product = await this.productsService.findBySlug(slug);
     this.productsService.incrementViewCount(product.id);
     return product;
   }
+
 
   /**
    * دریافت محصولات مرتبط - عمومی
    */
   @Public()
-  @Get(':idOrSlug/related')
+  @Get(':slug/related')
   @ApiOperation({ summary: 'محصولات مرتبط' })
-  async getRelated(@Param('idOrSlug') idOrSlug: string) {
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const product = uuidRegex.test(idOrSlug)
-      ? await this.productsService.findOne(idOrSlug)
-      : await this.productsService.findBySlug(idOrSlug);
-    return this.productsService.getRelated(product.id);
+  async getRelated(@Param('slug') slug: string) {
+    return this.productsService.findBySlug(slug);
   }
 
   /**
    * ایجاد محصول جدید - نیاز به ورود
    */
+  @Post('/')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
-  @Post('/')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ایجاد محصول جدید' })
   async create(@Body() dto: CreateProductDto) {
     return this.productsService.create(dto);
@@ -92,10 +91,9 @@ export class ProductsController {
   /**
    * ویرایش محصول - فقط فروشنده خود محصول
    */
+  @Put(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
-  @Put(':id')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ویرایش محصول' })
   async update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.productsService.update(id, dto);
@@ -104,10 +102,9 @@ export class ProductsController {
   /**
    * حذف محصول - فقط فروشنده خود محصول
    */
+  @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
-  @Delete(':id')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'حذف محصول' })
   async delete(@Param('id') id: string) {
     return this.productsService.delete(id);

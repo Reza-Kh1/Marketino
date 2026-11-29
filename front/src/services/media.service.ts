@@ -42,13 +42,13 @@ export const mediaService = {
                 .filter(([_, value]) => value !== undefined && value !== null)
                 .map(([key, value]) => [key, String(value)])
         );
-        const queryString = new URLSearchParams(cleanFilters).toString();        
+        const queryString = new URLSearchParams(cleanFilters).toString();
         return apiClient.get<MediaAllEntity>(`${BASE_URL}?${queryString}`);
     },
     create: (data: MediaTypeDto) => {
         return apiClient.post<MediaTypeDto>(BASE_URL, data);
     },
     delete: (url: string) => {
-        return apiClient.delete<{ message: string }>(`${BASE_URL}/${url}`);
+        return apiClient.delete<{ message: string }>(`${BASE_URL}?url=${url}`);
     },
 };

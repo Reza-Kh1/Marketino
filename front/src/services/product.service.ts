@@ -112,6 +112,9 @@ export const ProductService = {
     getBySlug: (slug: string) => {
         return apiClient.get<ProductEntity>(`${BASE_URL}/${slug}`);
     },
+    getById: (id: string) => {
+        return apiClient.get<ProductEntity>(`${BASE_URL}/admin/${id}`);
+    },
     create: (data: FormProductDTO) => {
         return apiClient.post<ProductEntity>(BASE_URL, data);
     },

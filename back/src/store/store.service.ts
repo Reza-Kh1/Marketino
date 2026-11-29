@@ -77,6 +77,16 @@ export class StoreService {
         return { createdAt: 'desc' }
     }
   }
+  async getMyRequest(userId: string) {
+    return this.prisma.store.findUnique({
+      where: {
+        ownerId: userId,
+      },
+      select: {
+        statusReason: true
+      }
+    })
+  }
 
   async getStoreAdmin(query: SearchAdminStore) {
     const {
@@ -184,8 +194,6 @@ export class StoreService {
         select: {
           id: true,
           name: true,
-          //  Change Lang
-          // nameEn: true,
         },
         orderBy: {
           name: 'asc',
@@ -198,10 +206,6 @@ export class StoreService {
       isActive: true,
       ...(search && {
         name: { contains: search, mode: 'insensitive' }
-        // OR: [
-        //   { name: { contains: search, mode: 'insensitive', } },
-        //   { nameEn: { contains: search, mode: 'insensitive', } },
-        // ],
       }),
     }
     const orderBy = this.buildStoreOrderBy(sortBy)
@@ -260,14 +264,12 @@ export class StoreService {
   }
 
   async createStore(
-    ownerId: string,
-    dto: CreateStoreDto,
+    dto: CreateStoreDto
   ) {
     try {
       return await this.prisma.store.create({
         data: {
           ...dto,
-          ownerId,
           status: StoreStatus.pending,
           isActive: false,
           isVerified: false,
@@ -290,80 +292,81 @@ export class StoreService {
     }
   }
 
-  async getStore(slug: string) {
+  async getStore(slug: string, notUser: boolean) {
     const takeReview = Number(this.configService.get('limit.storeReview'))
     const store = await this.prisma.store.findUnique({
       where: { slug },
       select: {
         bale: true, banner: true, businessType: true, description: true,
-        //  Change Lang
-        // descriptionEn: true,
         email: true, hasPhysicalStore: true, instagram: true, isActive: true, isVerified: true, createdAt: true,
         logo: true, provinceId: true, cityId: true, id: true, name: true,
-        //  Change Lang
-        // nameEn: true,
         phone: true, robika: true, slug: true, status: true, telegram: true, workingHours: true, whatsApp: true, shippingTime: true, address: true,
-        rating: {
-          select: {
-            avgRating: true,
-            ratingTotal: true,
-            totalReviews: true,
-            productQuality: true,
-            productCount: true,
-            saleCount: true,
-            returnCount: true,
-            updatedAt: true,
-          },
-        },
-        products: {
-          select: productSelector,
-          take: 6,
-          orderBy: {
-            createdAt: 'desc',
-          },
-        },
-        storeReview: {
-          where: {
-            status: StoreStatus.approved,
-          },
-          select: {
-            id: true,
-            user: {
-              select: {
-                firstName: true,
-                lastName: true,
-              },
-            },
-            body: true,
-            answerReview: true,
-            createdAt: true,
-            productName: true,
-            productQuality: true,
-            rating: true,
-            verifiedPurchase: true,
-          },
-          orderBy: {
-            createdAt: 'desc',
-          },
-          take: takeReview,
-        },
         province: {
           select: {
             name: true,
-            //  Change Lang
-            //  nameEn: true
           }
         },
         city: {
           select: {
             name: true,
-            //  Change Lang
-            //  nameEn: true
           }
         },
-        _count: {
-          select: { storeReview: { where: { status: 'approved' } } }
-        }
+        ...(notUser !== undefined ? {
+          commissionRate: true,
+          statusReason: true,
+          taxRate: true,
+          economicCode: true,
+          nationalId: true,
+          ownerId:true
+        } : {
+          rating: {
+            select: {
+              avgRating: true,
+              ratingTotal: true,
+              totalReviews: true,
+              productQuality: true,
+              productCount: true,
+              saleCount: true,
+              returnCount: true,
+              updatedAt: true,
+            },
+          },
+          products: {
+            select: productSelector,
+            take: 6,
+            orderBy: {
+              createdAt: 'desc',
+            },
+          },
+          storeReview: {
+            where: {
+              status: StoreStatus.approved,
+            },
+            select: {
+              id: true,
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                },
+              },
+              body: true,
+              answerReview: true,
+              createdAt: true,
+              productName: true,
+              productQuality: true,
+              rating: true,
+              verifiedPurchase: true,
+            },
+            orderBy: {
+              createdAt: 'desc',
+            },
+            take: takeReview,
+          },
+          _count: {
+            select: { storeReview: { where: { status: 'approved' } } }
+          }
+        })
       },
     })
     if (!store) {

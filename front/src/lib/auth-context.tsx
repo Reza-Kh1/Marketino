@@ -1,11 +1,11 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
-import { authApi, setAuthToken } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { userService, UserType } from '@/services/user.service';
 import { toast } from 'sonner';
+import { authService, LoginUserEmailDto, LoginUserPhoneDto, RegisterDto } from '@/services/auth.service';
 
 interface AuthState {
   user: UserType | null;
@@ -20,16 +20,12 @@ interface AuthState {
 }
 
 interface AuthContextType extends AuthState {
-  login: (username: string, password: string) => Promise<void>;
-  register: (data: Record<string, string>) => Promise<void>;
+  register: (data: RegisterDto) => Promise<void>;
   logout: () => Promise<void>;
+  loginPhone: (data: LoginUserPhoneDto) => Promise<void>;
+  loginEmail: (data: LoginUserEmailDto) => Promise<void>;
   refreshUser: () => Promise<void>;
   updateUser: (user: UserType) => void;
-  sendEmailOTP: (email: string) => Promise<void>;
-  sendPhoneOTP: (phone: string) => Promise<void>;
-  verifyEmailOTP: (data: { email: string; code: string; isRegister?: boolean; username?: string; firstName?: string; lastName?: string; password?: string }) => Promise<{ isNewUser: boolean }>;
-  verifyPhoneOTP: (data: { phone: string; code: string; isRegister?: boolean; username?: string; firstName?: string; lastName?: string; password?: string }) => Promise<{ isNewUser: boolean }>;
-  registerSellerOTP: (data: { email?: string; phone?: string; code: string; username: string; password: string; firstName: string; lastName: string; storeName: string; businessType: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -98,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const status = err?.response?.status;
         const isUnauthorized = status === 401 || err?.message?.includes('Unauthorized');
         if (isUnauthorized) {
-          await authApi.logout();
+          await authService.logout();
           setAuthToken(null);
         }
       }
@@ -107,11 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     restoreSession();
   }, []);
 
-  /**
-   * ✅ setAuth:
-   * - اگر user.store وجود نداشت (مثل پاسخ login)، profile() را صدا می‌زند
-   * - فقط برای فروشنده‌ها این کار را می‌کند تا درخواست اضافه برای خریدار/ادمین نزند
-   */
   const setAuth = useCallback(async (user: UserType, token?: string): Promise<UserType> => {
     let fullUser = user;
 
@@ -128,32 +119,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return fullUser;
   }, []);
 
-  const login = useCallback(async (username: string, password: string) => {
+  const loginEmail = useCallback(async (body: LoginUserEmailDto) => {
     try {
-      const res = await authApi.login(username, password);
-      if (!res || !res.user) {
+      const res = await authService.loginEmail(body);
+
+      if (!res || !res.data.user) {
         throw new Error('نام کاربری یا رمز عبور اشتباه است');
       }
-      if ((res as any).token) {
-        setAuthToken((res as any).token);
+      
+
+      if (res.data.token) {
+        setAuthToken(res.data.token);
       }
       // ✅ await تا store کامل شود
-      await setAuth(res.user, (res as any).token);
-      toast.success(`خوش آمدید ${res.user.firstName || res.user.username}! 👋`);
+      await setAuth(res.data.user, res.data.token);
+      toast.success(`خوش آمدید ${res.data.user.firstName || res.data.user.username}! 👋`);
     } catch (err: any) {
-      const msg = err?.message || 'نام کاربری یا رمز عبور اشتباه است';
+      const msg =
+        err?.response?.data?.message || err?.message || 'نام کاربری یا رمز عبور اشتباه است'
       toast.error(msg);
-      throw err;
     }
   }, [setAuth]);
 
-  const register = useCallback(async (data: Record<string, string>) => {
+  const loginPhone = useCallback(async (body: LoginUserPhoneDto) => {
     try {
-      const res = await authApi.register(data);
-      if (!res || !res.user) {
+      const res = await authService.loginPhone(body);
+      if (!res || !res.data.user) {
+        throw new Error('نام کاربری یا رمز عبور اشتباه است');
+      }
+      if (res.data.token) {
+        setAuthToken(res.data.token);
+      }
+      // ✅ await تا store کامل شود
+      await setAuth(res.data.user, res.data.token);
+      toast.success(`خوش آمدید ${res.data.user.firstName || res.data.user.username}! 👋`);
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.message || err?.message || 'نام کاربری یا رمز عبور اشتباه است'
+      toast.error(msg);
+    }
+  }, [setAuth]);
+
+  const register = useCallback(async (data: RegisterDto) => {
+    try {
+      const res = await authService.register(data);
+      if (!res || !res.data.user) {
         throw new Error('خطا در ثبت‌نام');
       }
-      await setAuth(res.user, (res as any).token);
+
+      
+      await setAuth(res.data.user, res.data.token);
       toast.success('ثبت‌نام با موفقیت انجام شد! 🎉');
     } catch (err: any) {
       const msg = err?.message || 'خطا در ثبت‌نام';
@@ -164,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await authApi.logout();
+      await authService.logout();
     } catch { /* ignore */ }
     setAuthToken(null);
     setState(buildAuthState(null, null, false));
@@ -176,94 +191,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState(s => buildAuthState(user, s.token, s.isLoading));
   }, []);
 
-  const sendEmailOTP = useCallback(async (email: string) => {
-    try {
-      await authApi.sendEmailOTP(email);
-      toast.success('کد تأیید به ایمیل شما ارسال شد ✉️');
-    } catch (err: any) {
-      toast.error(err?.message || 'خطا در ارسال کد');
-      throw err;
-    }
-  }, []);
-
-  const sendPhoneOTP = useCallback(async (phone: string) => {
-    try {
-      await authApi.sendPhoneOTP(phone);
-      toast.success('کد تأیید به شماره شما ارسال شد 📱');
-    } catch (err: any) {
-      toast.error(err?.message || 'خطا در ارسال کد');
-      throw err;
-    }
-  }, []);
-
-  const verifyEmailOTP = useCallback(async (data: {
-    email: string; code: string; isRegister?: boolean;
-    username?: string; firstName?: string; lastName?: string; password?: string;
-  }) => {
-    try {
-      const res = await authApi.verifyEmailOTP(data);
-      if (!res || !res.user) {
-        throw new Error('کد تأیید نامعتبر است');
-      }
-      await setAuth(res.user, (res as any).token);
-      toast.success(res.isNewUser ? 'ثبت‌نام با موفقیت انجام شد! 🎉' : `خوش آمدید ${res.user.firstName || res.user.username}! 👋`);
-      return { isNewUser: res.isNewUser };
-    } catch (err: any) {
-      toast.error(err?.message || 'کد تأیید نامعتبر است');
-      throw err;
-    }
-  }, [setAuth]);
-
-  const verifyPhoneOTP = useCallback(async (data: {
-    phone: string; code: string; isRegister?: boolean;
-    username?: string; firstName?: string; lastName?: string; password?: string;
-  }) => {
-    try {
-      const res = await authApi.verifyPhoneOTP(data);
-      if (!res || !res.user) {
-        throw new Error('کد تأیید نامعتبر است');
-      }
-      await setAuth(res.user, (res as any).token);
-      toast.success(res.isNewUser ? 'ثبت‌نام با موفقیت انجام شد! 🎉' : `خوش آمدید ${res.user.firstName || res.user.username}! 👋`);
-      return { isNewUser: res.isNewUser };
-    } catch (err: any) {
-      toast.error(err?.message || 'کد تأیید نامعتبر است');
-      throw err;
-    }
-  }, [setAuth]);
-
-  const registerSellerOTP = useCallback(async (data: {
-    email?: string; phone?: string; code: string;
-    username: string; password: string; firstName: string; lastName: string;
-    storeName: string; businessType: string;
-  }) => {
-    try {
-      const res = await authApi.registerSellerOTP(data);
-      if (!res || !res.user) {
-        throw new Error('خطا در ثبت فروشگاه');
-      }
-      await setAuth(res.user, (res as any).token);
-      toast.success('فروشگاه شما با موفقیت ایجاد شد! 🎉');
-    } catch (err: any) {
-      toast.error(err?.message || 'خطا در ثبت فروشگاه');
-      throw err;
-    }
-  }, [setAuth]);
-
   const refreshUser = useCallback(async () => {
     try {
-      const res = await authApi.me();
-      if (res && res.user) {
-        await setAuth(res.user);
+      const res = await authService.me();
+      if (res) {
+        await setAuth(res);
       }
     } catch { /* session expired */ }
   }, [setAuth]);
 
   const value = useMemo<AuthContextType>(() => ({
     ...state,
-    login, register, logout, refreshUser, updateUser,
-    sendEmailOTP, sendPhoneOTP, verifyEmailOTP, verifyPhoneOTP, registerSellerOTP,
-  }), [state, login, register, logout, refreshUser, updateUser, sendEmailOTP, sendPhoneOTP, verifyEmailOTP, verifyPhoneOTP, registerSellerOTP]);
+    loginEmail, loginPhone, register, logout, refreshUser, updateUser
+  }), [state, loginEmail, loginPhone, register, logout, refreshUser, updateUser]);
 
   return (
     <AuthContext.Provider value={value}>
@@ -276,4 +216,15 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
+}
+
+const TOKEN_KEY = 'bazarche_auth_token';
+
+export function setAuthToken(token: string | null) {
+  if (typeof window === 'undefined') return;
+  if (token) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_KEY);
+  }
 }

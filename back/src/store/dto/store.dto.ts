@@ -134,21 +134,13 @@ export class CreateStoreDto {
   @IsString()
   name!: string;
 
-  //  Change Lang
-  // @ApiPropertyOptional({
-  //   description: 'نام فروشگاه (انگلیسی)',
-  //   example: 'Marketino Electronics Store',
-  // })
-  // @IsOptional()
-  // @IsString()
-  // nameEn?: string;
-  // @ApiPropertyOptional({
-  //   description: 'توضیحات فروشگاه (انگلیسی)',
-  //   example: 'Specialized electronics store with best prices',
-  // })
-  // @IsOptional()
-  // @IsString()
-  // descriptionEn?: string;
+  @ApiPropertyOptional({
+    description: 'ایدی کاربر',
+    example: 'uuid',
+  })
+  @IsString()
+  ownerId!: string;
+
   @ApiProperty({
     description: 'اسلاگ فروشگاه (منحصر‌به‌فرد)',
     example: 'marketino-electronics',
@@ -312,22 +304,6 @@ export class UpdateStoreDto {
   @IsString()
   name?: string;
 
-  //  Change Lang
-  // @ApiPropertyOptional({
-  //   description: 'نام فروشگاه (انگلیسی)',
-  //   example: 'Marketino Electronics Store',
-  // })
-  // @IsOptional()
-  // @IsString()
-  // nameEn?: string;
-  // @ApiPropertyOptional({
-  //   description: 'توضیحات فروشگاه (انگلیسی)',
-  //   example: 'Specialized electronics store with best prices',
-  // })
-  // @IsOptional()
-  // @IsString()
-  // descriptionEn?: string;
-  
   @ApiPropertyOptional({
     description: 'اسلاگ فروشگاه (منحصر‌به‌فرد)',
     example: 'marketino-electronics',
@@ -359,8 +335,6 @@ export class UpdateStoreDto {
   @IsOptional()
   @IsString()
   description?: string;
-
-
 
   @ApiPropertyOptional({
     description: 'نوع کسب‌وکار',
@@ -468,8 +442,16 @@ export class UpdateStoreDto {
 
   @ApiPropertyOptional({ description: 'درصد کمیسیون', example: '', })
   @IsOptional()
-  @IsInt()
-  commissionRate?: number
+  @IsString()
+  commissionRate?: string
+
+  @ApiPropertyOptional({
+    description: 'مالیات فروشگاه',
+    example: '0.4',
+  })
+  @IsOptional()
+  @IsString()
+  taxRate?: string;
 
   @ApiPropertyOptional({
     description: 'آیا واتس اپ',

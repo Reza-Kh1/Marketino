@@ -27,7 +27,7 @@ export default function page() {
             </div>
         )
     }
-    const { isFetching, isError, data } = useStore((params?.slug)?.toString() || '')
+    const { isFetching, isError, data } = useStore((params?.slug)?.toString() || '', true)
     if (isFetching) {
         return (
             <div className="flex items-center justify-center min-h-100">

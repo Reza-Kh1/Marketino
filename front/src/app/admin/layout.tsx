@@ -26,40 +26,39 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 const FULL_MENU = [
   { href: '/admin', label: 'داشبورد', icon: LayoutDashboard, permission: 'dashboard' },
-  { href: '/admin/wallet', label: 'کیف پول', icon: Wallet, superAdminOnly: true },
-  { href: '/admin/finance', label: 'تراکنش ها', icon: ArrowLeftRight, permission: null, superAdminOnly: true },
+  { href: '/admin/wallet', label: 'کیف پول', icon: Wallet, permission: null },
+  { href: '/admin/finance', label: 'تراکنش ها', icon: ArrowLeftRight, permission: null },
   { href: '/admin/checkouts', label: 'سفارشات', icon: ClipboardList, permission: 'checkouts' },
-  { href: '/admin/orders', label: 'سفارش فروشنده', icon: PackageSearch, permission: 'orders' },
-  { href: '/admin/carts', label: 'سبد خرید', icon: ShoppingCart, permission: 'dashboard', superAdminOnly: true },
+  { href: '/admin/orders', label: 'سفارش فروشنده', icon: PackageSearch, permission: 'orders-store' },
+  { href: '/admin/carts', label: 'سبد خرید', icon: ShoppingCart, permission: 'carts' },
   { href: '/admin/discounts', label: 'تخفیف‌ها', icon: Tag, permission: 'discounts' },
   { href: '/admin/banners', label: 'بنرها', icon: Image, permission: 'banners' },
   { href: '/admin/products', label: 'محصولات', icon: Package, permission: 'products' },
-  { href: '/admin/variant', label: 'تنوع محصول (Variant)', icon: GitCompare, },
-  { href: '/admin/reviews', label: 'نظرات محصولات', icon: Star, permission: 'reviews' },
-  { href: '/admin/store-reviews', label: 'نظرات فروشندگان', icon: ArrowUpNarrowWide, permission: 'reviews' },
-  { href: '/admin/qna', label: 'پرسش و پاسخ', icon: MailQuestion, },
+  { href: '/admin/variant', label: 'تنوع محصول (Variant)', icon: GitCompare, permission: 'variant' },
+  { href: '/admin/reviews', label: 'نظرات محصولات', icon: Star, permission: 'reviews-product' },
+  { href: '/admin/store-reviews', label: 'نظرات فروشندگان', icon: ArrowUpNarrowWide, permission: 'reviews-store' },
+  { href: '/admin/qna', label: 'پرسش و پاسخ', icon: MailQuestion, permission: 'qna' },
   { href: '/admin/users', label: 'کاربران', icon: Users, permission: 'users' },
-  { href: '/admin/store', label: 'فروشندگان', icon: Store, permission: 'sellers' },
+  { href: '/admin/store', label: 'فروشندگان', icon: Store, permission: 'stores' },
   { href: '/admin/categories', label: 'دسته‌بندی‌ها', icon: Grid3X3, permission: 'categories' },
   { href: '/admin/tickets', label: 'تیکت‌ها', icon: Headset, permission: 'tickets' },
-  { href: '/admin/report', label: 'گزارش تخلف', icon: ShieldAlert, permission: null, superAdminOnly: true },
-  { href: '/admin/media', label: 'رسانه ها', icon: ImageUp, permission: 'settings' },
-  { href: '/admin/colors', label: 'رنگ ها', icon: Paintbrush, permission: 'settings' },
-  { href: '/admin/brand', label: 'برند', icon: Ribbon, permission: null },
-  { href: '/admin/province', label: 'شهر و استان', icon: Building2 },
+  { href: '/admin/report', label: 'گزارش تخلف', icon: ShieldAlert, permission: 'reports' },
+  { href: '/admin/media', label: 'رسانه ها', icon: ImageUp, permission: 'media' },
+  { href: '/admin/colors', label: 'رنگ ها', icon: Paintbrush, permission: 'colors' },
+  { href: '/admin/brand', label: 'برند', icon: Ribbon, permission: 'brand' },
+  { href: '/admin/province', label: 'شهر و استان', icon: Building2, permission: 'city' },
   { href: '/admin/notifications', label: 'اعلان‌ها', icon: Bell, permission: 'notifications' },
   { href: '/admin/settings', label: 'تنظیمات', icon: Settings, permission: 'settings' },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isAdmin, isLoading, permissions } = useAuth();
+  const { isAuthenticated, isLoading, permissions, user, isAdmin } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-
+  
   const filteredMenu = FULL_MENU.filter(item => {
-    if (isAdmin) return true
-    if (item.superAdminOnly) return false;
-    if (!item.permission) return false;
+    if (user?.role === 'superAdmin') return true
+    if (item.permission === null) return false;
     return permissions.includes(item.permission);
   });
 

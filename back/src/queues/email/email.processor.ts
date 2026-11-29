@@ -21,7 +21,9 @@ export class EmailProcessor extends WorkerHost {
     switch (job.name) {
       case EMAIL_JOB.OTP: {
         const { to, code, lang } = job.data;
-        await this.emailService.sendOTPEmail(to, code, lang ?? 'fa');
+        const ok = await this.emailService.sendOTPEmail(to, code, lang ?? 'fa');
+        // 👇 بدون throw، BullMQ فکر می‌کند موفق بوده و retry انجام نمی‌دهد
+        if (!ok) throw new Error(`OTP email failed for ${to}`);
         return { ok: true };
       }
       default:

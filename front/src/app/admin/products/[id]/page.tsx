@@ -3,7 +3,7 @@ import { useParams } from 'next/navigation';
 import { ArrowRight, Loader2, Edit3, PackagePlus } from 'lucide-react';
 import Link from 'next/link';
 import { ProductForm } from '@/components/admin/product-form';
-import { useProductSlug } from '@/hooks/product.hook';
+import { useProductAdmin } from '@/hooks/product.hook';
 
 export default function EditProductPage() {
   const params = useParams();
@@ -27,7 +27,7 @@ export default function EditProductPage() {
       <ProductForm />
     </div>
   }
-  const { data, isFetching, isError } = useProductSlug((params?.id)?.toString() || '')
+  const { data, isFetching, isError } = useProductAdmin((params?.id)?.toString() || '')
   if (isFetching) {
     return (
       <div className="flex items-center justify-center min-h-100">

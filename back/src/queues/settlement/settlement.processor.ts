@@ -20,21 +20,11 @@ export class SettlementProcessor extends WorkerHost {
   }
 
   async process(job: Job) {
-    // jobهای تأخیری قدیمی (settle-seller) که هنوز در Redis مانده‌اند:
-    // scan همه را پوشش می‌دهد، پس اینجا no-op است و خودشان پاک می‌شوند.
     if (job.name !== SETTLEMENT_SCAN_JOB) return { skipped: 'legacy' };
     return this.settleDue();
   }
 
-  /**
-   * هر batch = یک statement اتمیک (همه یا هیچ):
-   *  due  : ردیف‌های سررسیدشده را قفل می‌کند. SKIP LOCKED یعنی چند instance همدیگر را بلاک نمی‌کنند
-   *  done : status را COMPLETED می‌کند، فقط PENDING (ایدمپوتنت؛ ردیف FAILED رد می‌شود)
-   *  agg  : مبلغ به تفکیک ولت جمع زده می‌شود
-   *  upd  : pending → balance، یک UPDATE برای همه ولت‌ها
-   */
   async settleDue() {
-    // مبلغ خالص فروشنده: از Order.payoutAmount یا از خود ردیف تراکنش (به SETTLEMENT_USE_ORDER_PAYOUT نگاه کن)
     const amountExpr = SETTLEMENT_USE_ORDER_PAYOUT
       ? Prisma.sql`COALESCE(o.payout_amount, 0)`
       : Prisma.sql`wt.amount`;
@@ -49,8 +39,8 @@ export class SettlementProcessor extends WorkerHost {
           SELECT wt.id, wt.wallet_id, ${amountExpr} AS payout
           FROM wallet_transactions wt
           ${joinExpr}
-          WHERE wt.type = 'SALE_SETTLEMENT'
-            AND wt.status = 'PENDING'
+          WHERE wt.type = 'sale_settlement'
+            AND wt.status = 'pending'
             AND wt.settlement_date <= now()
           ORDER BY wt.settlement_date
           LIMIT ${SETTLEMENT_BATCH}::int
@@ -58,7 +48,7 @@ export class SettlementProcessor extends WorkerHost {
         ),
         done AS (
           UPDATE wallet_transactions wt
-          SET status = 'COMPLETED', updated_at = now()
+          SET status = 'completed', updated_at = now()
           FROM due WHERE wt.id = due.id
           RETURNING due.wallet_id, due.payout
         ),

@@ -4,15 +4,15 @@ import {
   UnauthorizedException,
   ConflictException,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   RegisterDto, LoginDto,
-  SendEmailOtpDto, SendPhoneOtpDto,
-  VerifyEmailOtpDto, VerifyPhoneOtpDto,
-  RegisterSellerOtpDto,
+  SendPhoneOtpDto,
+  LoginDtoPhone,
 } from './dto/auth.dto';
 import { EmailQueueService } from '@/queues/email/email-queue.service';
 import { OtpRateService } from '@/queues/email/otp-rate.service';
@@ -236,10 +236,26 @@ export class AuthService {
     return { user: userWithoutPassword, token };
   }
 
-  async login(dto: LoginDto) {
-    const user = await this.validateUser(dto.login, dto.password);
+  async login(dto: LoginDto) {    
+    const user = await this.validateUser(dto.email, dto.password, true);
     if (!user) {
-      throw new UnauthorizedException('نام کاربری یا رمز عبور اشتباه است');
+      throw new NotFoundException('نام کاربری یا رمز عبور اشتباه است');
+    }
+
+    const token = this.generateToken(user);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLogin: new Date() },
+    });
+    const { password, ...userWithoutPassword } = user;
+    return { user: userWithoutPassword, token };
+  }
+
+  async loginPhone(dto: LoginDtoPhone) {
+    const user = await this.validateUser(dto.phone, dto.password, false);
+    if (!user) {
+      throw new NotFoundException('نام کاربری یا رمز عبور اشتباه است');
     }
 
     const token = this.generateToken(user);
@@ -255,14 +271,12 @@ export class AuthService {
   /**
    * اعتبارسنجی کاربر با login (username یا email) و رمز عبور
    */
-  async validateUser(login: string, password: string) {
-    const user = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { username: login },
-          { email: login },
-        ],
-      },
+  async validateUser(login: string, password: string, isEmail: boolean) {
+    const where = {
+      ...(isEmail ? { email: login } : { phone: login })
+    }
+    const user = await this.prisma.user.findUnique({
+      where,
       include: {
         store: { select: { slug: true, id: true } }
       }
@@ -270,32 +284,12 @@ export class AuthService {
 
     if (!user) return null;
     if (!user.password) return null;
-    // If user has no hasSetPassword flag but has a password, allow login (legacy support)
     if (!user.isActive) return null;
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) return null;
 
     return user;
-  }
-
-  // ============================================
-  // 🆕 OTP METHODS
-  // ============================================
-
-  /**
-   * ارسال کد OTP به ایمیل
-   */
-  async sendEmailOTP(dto: SendEmailOtpDto, lang = 'fa') {
-    const normalized = dto.email.toLowerCase().trim();
-    await this.otpRate.assertCanSend(normalized, 'auth');
-
-    const code = this.generateOTP();
-    await this.upsertOtp(normalized, 'auth', code);
-    await this.emailQueue.enqueueOtp({ to: normalized, code, purpose: 'auth', lang });
-    await this.otpRate.markSent(normalized, 'auth');
-
-    return { message: 'کد تأیید به ایمیل شما ارسال شد', expiresIn: 300 };
   }
 
   /**
@@ -329,191 +323,6 @@ export class AuthService {
     return { message: 'کد تأیید به شماره شما ارسال شد', expiresIn: 300 };
   }
 
-  /**
-   * تأیید OTP ایمیل - ورود یا ثبت‌نام
-   */
-  async verifyEmailOTP(dto: VerifyEmailOtpDto) {
-    // Verify OTP
-    const otpRecord = await this.prisma.otpCode.findFirst({
-      where: {
-        contact: dto.email,
-        code: dto.code,
-        type: 'email',
-        used: false,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (!otpRecord) {
-      throw new BadRequestException('کد تأیید نامعتبر یا منقضی شده است');
-    }
-
-    // Mark OTP as used
-    await this.prisma.otpCode.update({
-      where: { id: otpRecord.id },
-      data: { used: true },
-    });
-
-    // Check if user exists
-    let user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
-
-    let isNewUser = false;
-
-    if (user) {
-      // Existing user - update last login
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { lastLogin: new Date(), emailVerified: true },
-      });
-    } else {
-      // New registration
-      if (!dto.isRegister) {
-        // Auto-register with email-based username
-        const username = await this.generateUniqueUsername(dto.email.split('@')[0]);
-        user = await this.prisma.user.create({
-          data: {
-            username,
-            email: dto.email,
-            firstName: dto.firstName || '',
-            lastName: dto.lastName || '',
-            password: dto.password ? await bcrypt.hash(dto.password, 12) : null,
-            role: dto.role || 'buyer',
-            isVerified: true,
-            emailVerified: true,
-            hasSetPassword: !!dto.password,
-          },
-        });
-        isNewUser = true;
-      } else {
-        // Explicit registration
-        if (!dto.username || !dto.password) {
-          throw new BadRequestException('نام کاربری و رمز عبور برای ثبت‌نام الزامی است');
-        }
-
-        // Check username uniqueness
-        const existingUser = await this.prisma.user.findUnique({
-          where: { username: dto.username },
-        });
-        if (existingUser) {
-          throw new ConflictException('این نام کاربری قبلاً ثبت شده است');
-        }
-
-        user = await this.prisma.user.create({
-          data: {
-            username: dto.username,
-            email: dto.email,
-            password: await bcrypt.hash(dto.password, 12),
-            firstName: dto.firstName || '',
-            lastName: dto.lastName || '',
-            role: dto.role || 'buyer',
-            isVerified: true,
-            emailVerified: true,
-            hasSetPassword: true,
-          },
-        });
-        isNewUser = true;
-      }
-    }
-
-    const token = this.generateToken(user);
-    const { password, ...userWithoutPassword } = user;
-
-    return { user: userWithoutPassword, token, isNewUser };
-  }
-
-  /**
-   * تأیید OTP تلفن - ورود یا ثبت‌نام
-   */
-  async verifyPhoneOTP(dto: VerifyPhoneOtpDto) {
-    const cleanPhone = dto.phone.replace(/^(\+98|98)/, '0');
-
-    const otpRecord = await this.prisma.otpCode.findFirst({
-      where: {
-        contact: cleanPhone,
-        code: dto.code,
-        type: 'phone',
-        used: false,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (!otpRecord) {
-      throw new BadRequestException('کد تأیید نامعتبر یا منقضی شده است');
-    }
-
-    await this.prisma.otpCode.update({
-      where: { id: otpRecord.id },
-      data: { used: true },
-    });
-
-    // Find user by phone
-    let user = await this.prisma.user.findFirst({
-      where: { phone: cleanPhone },
-    });
-
-    let isNewUser = false;
-
-    if (user) {
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { lastLogin: new Date() },
-      });
-    } else {
-      if (!dto.isRegister) {
-        // Auto-register
-        const username = await this.generateUniqueUsername(`user_${cleanPhone.slice(-6)}`);
-        user = await this.prisma.user.create({
-          data: {
-            username,
-            email: `${cleanPhone}@phone.user`,
-            phone: cleanPhone,
-            firstName: dto.firstName || '',
-            lastName: dto.lastName || '',
-            password: dto.password ? await bcrypt.hash(dto.password, 12) : null,
-            role: dto.role || 'buyer',
-            isVerified: true,
-            hasSetPassword: !!dto.password,
-          },
-        });
-        isNewUser = true;
-      } else {
-        if (!dto.username || !dto.password) {
-          throw new BadRequestException('نام کاربری و رمز عبور برای ثبت‌نام الزامی است');
-        }
-
-        const existingUser = await this.prisma.user.findUnique({
-          where: { username: dto.username },
-        });
-        if (existingUser) {
-          throw new ConflictException('این نام کاربری قبلاً ثبت شده است');
-        }
-
-        user = await this.prisma.user.create({
-          data: {
-            username: dto.username,
-            email: `${cleanPhone}@phone.user`,
-            phone: cleanPhone,
-            password: await bcrypt.hash(dto.password, 12),
-            firstName: dto.firstName || '',
-            lastName: dto.lastName || '',
-            role: dto.role || 'buyer',
-            isVerified: true,
-            hasSetPassword: true,
-          },
-        });
-        isNewUser = true;
-      }
-    }
-
-    const token = this.generateToken(user);
-    const { password, ...userWithoutPassword } = user;
-
-    return { user: userWithoutPassword, token, isNewUser };
-  }
   /**
    * ورود با Google OAuth
    */

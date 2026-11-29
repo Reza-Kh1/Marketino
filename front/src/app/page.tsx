@@ -130,7 +130,7 @@ export default async function page() {
                 className="h-10 sm:h-12 md:h-14 px-5 sm:px-7 md:px-9 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm md:text-base inline-flex items-center gap-1.5 sm:gap-2 shadow-xl shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all hover:-translate-y-0.5 active:scale-[0.97]">
                 شروع خرید <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </Link>
-              <Link href="/register/buyer"
+              <Link href="/register/user"
                 className="h-10 sm:h-12 md:h-14 px-5 sm:px-7 md:px-9 rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm md:text-base inline-flex items-center gap-1.5 sm:gap-2 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-all hover:-translate-y-0.5 active:scale-[0.97]">
                 <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> ثبت نام کنید
               </Link>
@@ -296,7 +296,7 @@ export default async function page() {
               className="inline-flex items-center gap-1.5 sm:gap-2 bg-white text-indigo-700 px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-lg shadow-black/15 hover:shadow-white/20 transition-all hover:-translate-y-0.5 active:scale-[0.97]">
               شروع خرید <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </Link>
-            <Link href="/register/buyer"
+            <Link href="/register/user"
               className="inline-flex items-center gap-1.5 sm:gap-2 border border-white/40 text-white px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-white/10 hover:border-white transition-all hover:-translate-y-0.5 active:scale-[0.97]">
               <Store className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> ثبت نام کنید
             </Link>

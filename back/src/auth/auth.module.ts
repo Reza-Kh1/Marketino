@@ -8,7 +8,6 @@ import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { LocalStrategy } from './strategies/local.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { EmailModule } from '@/email/email.module';
 import { EmailQueueModule } from '@/queues/email/email-queue.module';
@@ -28,7 +27,7 @@ import { RedisModule } from '@/redis/redis.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, LocalStrategy, GoogleStrategy, OtpRateService],
+  providers: [AuthService, JwtStrategy, GoogleStrategy, OtpRateService],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule { }

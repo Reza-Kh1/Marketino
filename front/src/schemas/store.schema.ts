@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 export const storeFormSchema = z.object({
   name: z.string().min(2, 'نام فروشگاه الزامی است'),
+  ownerId: z.string().min(5, 'آیدی کاربر الزامی است'),
   slug: z.string().optional().or(z.literal('')),
   logo: z.string().optional().or(z.literal('')),
   banner: z.string().optional().or(z.literal('')),
@@ -22,7 +23,8 @@ export const storeFormSchema = z.object({
   whatsApp: z.string().optional().or(z.literal('')),
   robika: z.string().optional().or(z.literal('')),
   workingHours: z.string().optional().or(z.literal('')),
-  commissionRate: z.int().optional().or(z.literal('')),
+  commissionRate: z.string().optional().or(z.literal('')),
+  taxRate: z.string().optional().or(z.literal('')),
   statusReason: z.string().optional().or(z.literal('')),
   hasPhysicalStore: z.string().optional().or(z.literal('')),
   status: z.string().optional().or(z.literal('')),
@@ -34,6 +36,9 @@ export const storeReviewFormSchema = z.object({
   body: z.string().min(3, 'متن نظر حداقل ۳ کاراکتر است'),
   productQuality: z.number().min(1).max(5),
 });
-
+const optionalInt = z.preprocess(
+  (v) => (v === '' || v == null ? undefined : Number(v)),
+  z.number().int().optional()
+);
 export type StoreFormValues = z.infer<typeof storeFormSchema>;
 export type StoreReviewFormValues = z.infer<typeof storeReviewFormSchema>;

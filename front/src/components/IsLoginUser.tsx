@@ -6,7 +6,7 @@ import LoginForm from '@/app/login/LoginForm'
 import { DoorOpen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import CustomButton from './CustomButton'
-import RegisterFormBuyer from '@/app/register/buyer/RegisterFormBuyer'
+import RegisterFormBuyer from '@/app/register/user/RegisterFormBuyer'
 
 type isLoginUserType = {
     open: boolean

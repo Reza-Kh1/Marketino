@@ -7,7 +7,9 @@ import { useStore } from '@/hooks/store.hook';
 
 export default function page() {
   const { storeSlug } = useAuth()
-  const { isFetching, isError, data } = useStore((storeSlug)?.toString() || '')
+  const { isFetching, data } = useStore((storeSlug)?.toString() || '', true)
+
+  
   if (isFetching || !storeSlug) {
     return (
       <div className="flex items-center justify-center min-h-100">

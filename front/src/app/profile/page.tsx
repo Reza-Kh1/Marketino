@@ -1,130 +1,136 @@
+// page.tsx
 'use client';
 import { motion } from 'framer-motion';
-import { User, ShoppingBag, Heart, Wallet, ClipboardList, Settings, LogOut, Store, TrendingUp, Package, ArrowRight, Edit, BellRing, MapPinHouse, ShoppingCart, MessageSquare, Headset, MessagesSquare } from 'lucide-react';
+import {
+  User, ShoppingBag, Heart, Wallet, ClipboardList, Settings,
+  LogOut, Store, Package, ArrowRight, BellRing, MapPinHouse,
+  ShoppingCart, Headset, MessagesSquare, TrendingUp, Sparkles
+} from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
 import { useProfileUser } from '@/hooks/user.hook';
 import LoadingPage from '@/components/LoadingPage';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-export default function ProfilePage() {
-  const { user, isAuthenticated, isSeller, isAdmin, logout } = useAuth();
-  const router = useRouter();
-  const { data, isFetching } = useProfileUser()
-  console.log(data);
+import MotionWrapper from '@/components/motion/MotionWrapper';
+import HeaderProfile from './HeaderProfile';
 
-  if (isFetching) {
-    return <LoadingPage />
-  }
+export default function ProfilePage() {
+  const { user, isAuthenticated, isSeller, logout } = useAuth();
+  const router = useRouter();
+  const { isFetching } = useProfileUser();
+
+  if (isFetching) return <LoadingPage />;
+
   if (!isAuthenticated) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <User className="w-20 h-20 text-muted-foreground/30 mx-auto mb-4" />
+        <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+          <User className="w-12 h-12 text-muted-foreground/50" />
+        </div>
         <h1 className="text-2xl font-black mb-2">وارد نشده‌اید</h1>
-        <p className="text-muted-foreground mb-6">برای مشاهده پروفایل، لطفاً وارد شوید</p>
-        <Link href="/login" className="btn-primary px-8 py-3 rounded-xl font-bold">ورود به حساب</Link>
+        <p className="text-muted-foreground mb-8">برای مشاهده پروفایل، لطفاً وارد حساب خود شوید</p>
+        <Link href="/login" className="px-8 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+          ورود به حساب
+        </Link>
       </div>
     );
   }
-  const menuItems = [
-    { href: '/profile/cart', icon: ShoppingCart, label: 'سبد خرید', desc: 'مشاهده تمام محصولات در سبد خرید' },
-    { href: '/profile/orders', icon: ShoppingBag, label: 'سفارشات من', desc: 'مشاهده و پیگیری سفارشات' },
-    { href: '/profile/wishlist', icon: Heart, label: 'علاقه‌مندی‌ها', desc: 'محصولات ذخیره شده' },
-    { href: '/profile/addresses', icon: MapPinHouse, label: 'آدرس ها', desc: 'مشاهده تمام آدرس های ثبت شده' },
-    { href: '/profile/tickets', icon: Headset, label: 'تیکت پشتیبانی', desc: 'برای ارتباط با پشتیبانی تیکت خود را ثبت کنید' },
-    { href: '/profile/setting', icon: Settings, label: 'تنظیمات حساب', desc: 'ویرایش اطلاعات شخصی' },
-  ];
 
-  const sellerItems = [
-    { href: '/seller', icon: Store, label: 'داشبورد فروشنده', desc: 'مدیریت فروشگاه' },
+  const menuItems = [
+    { href: '/profile/cart', icon: ShoppingCart, label: 'سبد خرید', desc: 'مشاهده سبد خرید شما', color: 'text-blue-500', bg: 'bg-blue-500/10' },
+    { href: '/profile/orders', icon: ShoppingBag, label: 'سفارشات من', desc: 'پیگیری و مشاهده سفارشات', color: 'text-orange-500', bg: 'bg-orange-500/10' },
+    { href: '/profile/wishlist', icon: Heart, label: 'علاقه‌مندی‌ها', desc: 'محصولات نشان‌شده', color: 'text-red-500', bg: 'bg-red-500/10' },
+    { href: '/profile/addresses', icon: MapPinHouse, label: 'آدرس‌ها', desc: 'مدیریت آدرس‌های ثبت شده', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+    { href: '/profile/tickets', icon: Headset, label: 'پشتیبانی', desc: 'ارتباط با تیم پشتیبانی', color: 'text-purple-500', bg: 'bg-purple-500/10' },
+    { href: '/profile/setting', icon: Settings, label: 'تنظیمات حساب', desc: 'ویرایش اطلاعات شخصی', color: 'text-slate-500', bg: 'bg-slate-500/10' },
   ];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-        className="bg-card border border-border rounded-3xl p-6 md:p-10 mb-8">
-        <div className="flex flex-col sm:flex-row items-start gap-6">
-          <div className="w-20 h-20 rounded-3xl bg-linear-to-br from-primary to-secondary flex items-center justify-center text-white text-3xl font-black shrink-0 shadow-lg">
-            {(user?.firstName || user?.username || 'U')[0].toUpperCase()}
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-3 flex-wrap mb-2">
-              <h1 className="text-2xl font-black">{user?.firstName} {user?.lastName}</h1>
-              <span className={cn('px-3 py-0.5 rounded-full text-xs font-bold',
-                user?.role === 'admin' ? 'bg-red-100 text-red-700' :
-                  user?.role === 'seller' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-              )}>
-                {user?.role === 'admin' ? 'مدیر' : user?.role === 'seller' ? 'فروشنده' : 'خریدار'}
-              </span>
-            </div>
-            <p className="text-muted-foreground">@{user?.username} | {user?.email}</p>
-            {isSeller && user?.store.slug && (
-              <Link href={`/stores/${user?.store.slug}`} className="inline-flex items-center gap-1 mt-2 text-sm text-primary font-bold hover:underline">
-                <Store className="w-4 h-4" /> {user.store.slug}
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            )}
-          </div>
-        </div>
-      </motion.div>
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
 
-      {/* Stats */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-        className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      {/* 1. Header Profile */}
+      <HeaderProfile />
+
+      {/* 2. Stats (اگر آمار داری اینجا قرار بده، فعلا با اعداد فرضی) */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+      >
         {[
-          { label: 'سفارشات', value: 10, icon: ShoppingBag, color: 'from-blue-500 to-cyan-500' },
-          { label: 'علاقه‌مندی‌ها', value: 10, icon: Heart, color: 'from-red-500 to-pink-500' },
-          // { label: 'امتیاز', value: '۴۸۰', icon: TrendingUp, color: 'from-amber-500 to-orange-500' },
-          // { label: 'کیف پول', value: '۲,۵۰۰,۰۰۰ ت', icon: Wallet, color: 'from-green-500 to-emerald-500' },
+          { label: 'سفارشات', value: '۱۲', icon: ClipboardList, color: 'from-blue-500 to-cyan-500' },
+          { label: 'علاقه‌مندی‌ها', value: '۸', icon: Heart, color: 'from-rose-500 to-pink-500' },
+          { label: 'امتیاز باشگاه', value: '۴۸۰', icon: Sparkles, color: 'from-amber-400 to-orange-500' },
+          { label: 'اعلان‌ها', value: '۳ جدید', icon: BellRing, color: 'from-purple-500 to-indigo-500' },
         ].map((card, i) => (
-          <div key={card.label} className="bg-card border border-border rounded-2xl p-4">
-            <div className={cn('w-10 h-10 rounded-xl bg-linear-to-br flex items-center justify-center mb-2', card.color)}>
-              <card.icon className="w-5 h-5 text-white" />
+          <div key={i} className="bg-card border border-border/50 rounded-2xl p-4 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div className={cn('w-12 h-12 rounded-xl bg-linear-to-br flex items-center justify-center shrink-0 shadow-inner', card.color)}>
+              <card.icon className="w-6 h-6 text-white" />
             </div>
-            <div className="text-lg font-black">{card.value}</div>
-            <div className="text-xs text-muted-foreground">{card.label}</div>
+            <div>
+              <div className="text-xl font-black">{card.value}</div>
+              <div className="text-xs text-muted-foreground font-medium">{card.label}</div>
+            </div>
           </div>
         ))}
       </motion.div>
 
-      {/* Menu Grid */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
-        className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      {/* 3. Menu Grid */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}
+        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"
+      >
         {menuItems.map((item, i) => (
           <Link key={item.href} href={item.href}
-            className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-primary/30 transition-all group">
-            <item.icon className="w-8 h-8 text-primary mb-3 group-hover:scale-110 transition-transform" />
-            <h3 className="font-black mb-1">{item.label}</h3>
-            <p className="text-xs text-muted-foreground">{item.desc}</p>
+            className="group relative bg-card border border-border/50 rounded-2xl p-5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 overflow-hidden">
+            <div className="absolute top-0 right-0 w-20 h-20 bg-linear-to-bl from-primary/5 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300", item.bg)}>
+              <item.icon className={cn("w-6 h-6", item.color)} />
+            </div>
+            <h3 className="font-bold mb-1 group-hover:text-primary transition-colors">{item.label}</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
           </Link>
         ))}
       </motion.div>
 
-      {/* Seller Section */}
+      {/* 4. Seller Dashboard Widget */}
       {isSeller && (
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mb-8">
-          <h2 className="text-xl font-black mb-4">پنل فروشنده</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {sellerItems.map((item) => (
-              <Link key={item.href} href={item.href}
-                className="bg-card border border-border rounded-2xl p-5 hover:shadow-md hover:border-emerald-500/30 transition-all group">
-                <item.icon className="w-8 h-8 text-emerald-500 mb-3 group-hover:scale-110 transition-transform" />
-                <h3 className="font-black mb-1">{item.label}</h3>
-                <p className="text-xs text-muted-foreground">{item.desc}</p>
-              </Link>
-            ))}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+          className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/20 p-6 md:p-8"
+        >
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30 shrink-0">
+                <TrendingUp className="w-8 h-8" />
+              </div>
+              <div>
+                <h2 className="text-xl font-black text-emerald-950 dark:text-emerald-50 mb-1">پنل مدیریت فروشگاه</h2>
+                <p className="text-sm text-emerald-700/70 dark:text-emerald-300/70">مدیریت محصولات، سفارشات و آمار فروشگاه شما</p>
+              </div>
+            </div>
+            <Link href="/seller" className="px-6 py-3 rounded-xl bg-emerald-500 text-white font-bold text-sm hover:bg-emerald-600 transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/20 shrink-0">
+              ورود به داشبورد
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </motion.div>
       )}
 
-      {/* Action buttons */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
-        className="flex gap-4 flex-wrap">
-        <button onClick={() => { logout(); router.replace('/'); }} className="px-6 py-3 rounded-xl bg-red-50 text-red-600 font-bold text-sm hover:bg-red-100 transition-all inline-flex items-center gap-2">
-          <LogOut className="w-4 h-4" /> خروج
+      {/* 5. Logout Action */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
+        className="flex justify-center pt-4"
+      >
+        <button
+          onClick={() => { logout(); router.replace('/'); }}
+          className="flex items-center gap-2 px-8 py-3 rounded-full bg-red-500/10 text-red-600 font-bold text-sm hover:bg-red-500 hover:text-white transition-all duration-300"
+        >
+          <LogOut className="w-4 h-4" />
+          خروج از حساب کاربری
         </button>
       </motion.div>
+
     </div>
   );
 }

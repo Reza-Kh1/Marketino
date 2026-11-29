@@ -28,37 +28,37 @@ async function main() {
 
   // ==================== PROVINCES & CITIES ====================
   const provinceData = [
-    { name: 'تهران', cities: [{ name: 'تهران' }, { name: 'اسلامشهر' }, { name: 'شهریار' }, { name: 'قدس' }, { name: 'ملارد' }] },
-    { name: 'البرز', cities: [{ name: 'کرج' }, { name: 'فردیس' }, { name: 'نظرآباد' }, { name: 'هشتگرد' }] },
-    { name: 'اصفهان', cities: [{ name: 'اصفهان' }, { name: 'کاشان' }, { name: 'نجف‌آباد' }, { name: 'خمینی‌شهر' }] },
-    { name: 'فارس', cities: [{ name: 'شیراز' }, { name: 'مرودشت' }, { name: 'جهرم' }, { name: 'فسا' }] },
-    { name: 'خراسان رضوی', cities: [{ name: 'مشهد' }, { name: 'نیشابور' }, { name: 'سبزوار' }, { name: 'تربت حیدریه' }] },
-    { name: 'آذربایجان شرقی', cities: [{ name: 'تبریز' }, { name: 'مراغه' }, { name: 'مرند' }, { name: 'اهر' }] },
-    { name: 'آذربایجان غربی', cities: [{ name: 'ارومیه' }, { name: 'خوی' }, { name: 'مهاباد' }, { name: 'بوکان' }] },
-    { name: 'خوزستان', cities: [{ name: 'اهواز' }, { name: 'آبادان' }, { name: 'دزفول' }, { name: 'خرمشهر' }] },
-    { name: 'مازندران', cities: [{ name: 'ساری' }, { name: 'بابل' }, { name: 'آمل' }, { name: 'قائم‌شهر' }] },
-    { name: 'گیلان', cities: [{ name: 'رشت' }, { name: 'بندرانزلی' }, { name: 'لاهیجان' }, { name: 'آستارا' }] },
-    { name: 'کرمان', cities: [{ name: 'کرمان' }, { name: 'رفسنجان' }, { name: 'جیرفت' }, { name: 'سیرجان' }] },
-    { name: 'سیستان و بلوچستان', cities: [{ name: 'زاهدان' }, { name: 'چابهار' }, { name: 'ایرانشهر' }, { name: 'زابل' }] },
-    { name: 'همدان', cities: [{ name: 'همدان' }, { name: 'ملایر' }, { name: 'نهاوند' }] },
-    { name: 'کرمانشاه', cities: [{ name: 'کرمانشاه' }, { name: 'اسلام‌آباد غرب' }, { name: 'سنقر' }] },
-    { name: 'لرستان', cities: [{ name: 'خرم‌آباد' }, { name: 'بروجرد' }, { name: 'دورود' }] },
-    { name: 'کردستان', cities: [{ name: 'سنندج' }, { name: 'سقز' }, { name: 'مریوان' }] },
-    { name: 'مرکزی', cities: [{ name: 'اراک' }, { name: 'ساوه' }, { name: 'خمین' }] },
-    { name: 'قم', cities: [{ name: 'قم' }] },
-    { name: 'قزوین', cities: [{ name: 'قزوین' }, { name: 'تاکستان' }, { name: 'آبیک' }] },
-    { name: 'اردبیل', cities: [{ name: 'اردبیل' }, { name: 'پارس‌آباد' }, { name: 'مشگین‌شهر' }] },
-    { name: 'زنجان', cities: [{ name: 'زنجان' }, { name: 'ابهر' }, { name: 'خدابنده' }] },
-    { name: 'گلستان', cities: [{ name: 'گرگان' }, { name: 'گنبد کاووس' }, { name: 'علی‌آباد کتول' }] },
-    { name: 'هرمزگان', cities: [{ name: 'بندرعباس' }, { name: 'میناب' }, { name: 'قشم' }] },
-    { name: 'بوشهر', cities: [{ name: 'بوشهر' }, { name: 'بندرگناوه' }, { name: 'دیر' }] },
-    { name: 'یزد', cities: [{ name: 'یزد' }, { name: 'اردکان' }, { name: 'میبد' }] },
-    { name: 'سمنان', cities: [{ name: 'سمنان' }, { name: 'شاهرود' }, { name: 'دامغان' }] },
-    { name: 'چهارمحال و بختیاری', cities: [{ name: 'شهرکرد' }, { name: 'بروجن' }, { name: 'فارسان' }] },
-    { name: 'کهگیلویه و بویراحمد', cities: [{ name: 'یاسوج' }, { name: 'گچساران' }, { name: 'دهدشت' }] },
-    { name: 'ایلام', cities: [{ name: 'ایلام' }, { name: 'دهلران' }, { name: 'آبدانان' }] },
-    { name: 'خراسان شمالی', cities: [{ name: 'بجنورد' }, { name: 'شیروان' }, { name: 'اسفراین' }] },
-    { name: 'خراسان جنوبی', cities: [{ name: 'بیرجند' }, { name: 'قائن' }, { name: 'فردوس' }] },
+    { name: 'مرکزی', cities: [{ name: 'اراک' }, { name: 'آشتیان' }, { name: 'تفرش' }, { name: 'خمین' }, { name: 'دلیجان' }, { name: 'ساوه' }, { name: 'شازند' }, { name: 'محلات' }, { name: 'زرندیه' }, { name: 'کمیجان' }, { name: 'خنداب' }, { name: 'فراهان' }] },
+    { name: 'گیلان', cities: [{ name: 'آستارا' }, { name: 'آستانه اشرفیه' }, { name: 'بندرانزلی' }, { name: 'طوالش' }, { name: 'رشت' }, { name: 'رودبار' }, { name: 'رودسر' }, { name: 'صومعه سرا' }, { name: 'فومن' }, { name: 'لنگرود' }, { name: 'لاهیجان' }, { name: 'شفت' }, { name: 'املش' }, { name: 'رضوانشهر' }, { name: 'سیاهکل' }, { name: 'ماسال' }, { name: 'خمام' }] },
+    { name: 'مازندران', cities: [{ name: 'آمل' }, { name: 'بابل' }, { name: 'بهشهر' }, { name: 'تنکابن' }, { name: 'رامسر' }, { name: 'ساری' }, { name: 'سوادکوه' }, { name: 'قایم شهر' }, { name: 'نور' }, { name: 'نوشهر' }, { name: 'بابلسر' }, { name: 'محمودآباد' }, { name: 'نکا' }, { name: 'چالوس' }, { name: 'جویبار' }, { name: 'گلوگاه' }, { name: 'فریدونکنار' }, { name: 'عباس آباد' }, { name: 'میاندورود' }, { name: 'سیمرغ' }, { name: 'سوادکوه شمالی' }, { name: 'کلاردشت' }] },
+    { name: 'آذربایجان شرقی', cities: [{ name: 'اهر' }, { name: 'تبریز' }, { name: 'سراب' }, { name: 'مراغه' }, { name: 'مرند' }, { name: 'میانه' }, { name: 'هشترود' }, { name: 'بناب' }, { name: 'بستان آباد' }, { name: 'شبستر' }, { name: 'کلیبر' }, { name: 'هریس' }, { name: 'جلفا' }, { name: 'ملکان' }, { name: 'آذرشهر' }, { name: 'اسکو' }, { name: 'چاراویماق' }, { name: 'ورزقان' }, { name: 'عجب شیر' }, { name: 'خدا آفرین' }, { name: 'هوراند' }, { name: 'لیلان' }, { name: 'ترکمانچای' }] },
+    { name: 'آذربایجان غربی', cities: [{ name: 'ارومیه' }, { name: 'پیرانشهر' }, { name: 'خوی' }, { name: 'سردشت' }, { name: 'سلماس' }, { name: 'ماکو' }, { name: 'مهاباد' }, { name: 'میاندوآب' }, { name: 'نقده' }, { name: 'بوکان' }, { name: 'شاهین دژ' }, { name: 'تکاب' }, { name: 'اشنویه' }, { name: 'چالدران' }, { name: 'پلدشت' }, { name: 'چایپاره' }, { name: 'شوط' }, { name: 'چهاربرج' }, { name: 'باروق' }, { name: 'میرآباد' }] },
+    { name: 'کرمانشاه', cities: [{ name: 'اسلام آبادغرب' }, { name: 'کرمانشاه' }, { name: 'پاوه' }, { name: 'سرپل ذهاب' }, { name: 'سنقر' }, { name: 'قصرشیرین' }, { name: 'کنگاور' }, { name: 'گیلانغرب' }, { name: 'جوانرود' }, { name: 'صحنه' }, { name: 'هرسین' }, { name: 'ثلاث باباجانی' }, { name: 'دالاهو' }, { name: 'روانسر' }] },
+    { name: 'خوزستان', cities: [{ name: 'آبادان' }, { name: 'اندیمشک' }, { name: 'اهواز' }, { name: 'ایذه' }, { name: 'بندر ماهشهر' }, { name: 'بهبهان' }, { name: 'خرمشهر' }, { name: 'دزفول' }, { name: 'دشت آزادگان' }, { name: 'رامهرمز' }, { name: 'شادگان' }, { name: 'شوشتر' }, { name: 'مسجدسلیمان' }, { name: 'شوش' }, { name: 'باغ ملک' }, { name: 'امیدیه' }, { name: 'لالی' }, { name: 'هندیجان' }, { name: 'رامشیر' }, { name: 'گتوند' }, { name: 'اندیکا' }, { name: 'هفتکل' }, { name: 'هویزه' }, { name: 'باوی' }, { name: 'حمیدیه' }, { name: 'آغاجاری' }, { name: 'کارون' }, { name: 'کرخه' }, { name: 'دزپارت' }, { name: 'صیدون' }] },
+    { name: 'فارس', cities: [{ name: 'آباده' }, { name: 'استهبان' }, { name: 'اقلید' }, { name: 'جهرم' }, { name: 'داراب' }, { name: 'سپیدان' }, { name: 'شیراز' }, { name: 'فسا' }, { name: 'فیروزآباد' }, { name: 'کازرون' }, { name: 'لارستان' }, { name: 'مرودشت' }, { name: 'ممسنی' }, { name: 'نی ریز' }, { name: 'لامرد' }, { name: 'بوانات' }, { name: 'ارسنجان' }, { name: 'خرم بید' }, { name: 'زرین دشت' }, { name: 'قیرو کارزین' }, { name: 'مهر' }, { name: 'فراشبند' }, { name: 'پاسارگاد' }, { name: 'خنج' }, { name: 'سروستان' }, { name: 'رستم' }, { name: 'گراش' }, { name: 'کوار' }, { name: 'خرامه' }, { name: 'زرقان' }, { name: 'بیضاء' }, { name: 'سرچهان' }, { name: 'کوه چنار' }, { name: 'خفر' }, { name: 'بختگان' }, { name: 'اوز' }, { name: 'جویم' }] },
+    { name: 'کرمان', cities: [{ name: 'بافت' }, { name: 'بم' }, { name: 'جیرفت' }, { name: 'رفسنجان' }, { name: 'زرند' }, { name: 'سیرجان' }, { name: 'شهربابک' }, { name: 'کرمان' }, { name: 'کهنوج' }, { name: 'بردسیر' }, { name: 'راور' }, { name: 'عنبرآباد' }, { name: 'منوجان' }, { name: 'کوهبنان' }, { name: 'رودبارجنوب' }, { name: 'قلعه گنج' }, { name: 'ریگان' }, { name: 'رابر' }, { name: 'فهرج' }, { name: 'انار' }, { name: 'نرماشیر' }, { name: 'فاریاب' }, { name: 'ارزوییه' }, { name: 'گنبکی' }, { name: 'جازموریان' }] },
+    { name: 'خراسان رضوی', cities: [{ name: 'تایباد' }, { name: 'تربت حیدریه' }, { name: 'تربت جام' }, { name: 'درگز' }, { name: 'سبزوار' }, { name: 'قوچان' }, { name: 'کاشمر' }, { name: 'گناباد' }, { name: 'مشهد' }, { name: 'نیشابور' }, { name: 'چناران' }, { name: 'خواف' }, { name: 'سرخس' }, { name: 'فریمان' }, { name: 'بردسکن' }, { name: 'رشتخوار' }, { name: 'کلات' }, { name: 'خلیل آباد' }, { name: 'مه ولات' }, { name: 'بجستان' }, { name: 'طرقبه شاندیز' }, { name: 'فیروزه' }, { name: 'جغتای' }, { name: 'زاوه' }, { name: 'جوین' }, { name: 'باخرز' }, { name: 'خوشاب' }, { name: 'داورزن' }, { name: 'صالح آباد' }, { name: 'کوهسرخ' }, { name: 'زبرخان' }, { name: 'ششتمد' }, { name: 'گلبهار' }, { name: 'میان جلگه' }] },
+    { name: 'اصفهان', cities: [{ name: 'اردستان' }, { name: 'اصفهان' }, { name: 'خمینی شهر' }, { name: 'خوانسار' }, { name: 'سمیرم' }, { name: 'فریدن' }, { name: 'فریدونشهر' }, { name: 'فلاورجان' }, { name: 'شهرضا' }, { name: 'کاشان' }, { name: 'گلپایگان' }, { name: 'لنجان' }, { name: 'نایین' }, { name: 'نجف آباد' }, { name: 'نطنز' }, { name: 'شاهین شهرو میمه' }, { name: 'مبارکه' }, { name: 'آران و بیدگل' }, { name: 'تیران وکرون' }, { name: 'چادگان' }, { name: 'دهاقان' }, { name: 'برخوار' }, { name: 'خور و بیابانک' }, { name: 'بویین و میاندشت' }, { name: 'کوهپایه' }, { name: 'جرقویه' }, { name: 'ورزنه' }, { name: 'هرند' }] },
+    { name: 'سیستان و بلوچستان', cities: [{ name: 'ایرانشهر' }, { name: 'چاه بهار' }, { name: 'خاش' }, { name: 'زابل' }, { name: 'زاهدان' }, { name: 'سراوان' }, { name: 'نیک شهر' }, { name: 'راسک' }, { name: 'کنارک' }, { name: 'زهک' }, { name: 'هیرمند' }, { name: 'دلگان' }, { name: 'مهرستان' }, { name: 'سیب و سوران' }, { name: 'نیمروز' }, { name: 'هامون' }, { name: 'میرجاوه' }, { name: 'قصرقند' }, { name: 'فنوج' }, { name: 'بمپور' }, { name: 'تفتان' }, { name: 'دشتیاری' }, { name: 'سرباز' }, { name: 'گلشن' }, { name: 'لاشار' }, { name: 'زرآباد' }] },
+    { name: 'کردستان', cities: [{ name: 'بانه' }, { name: 'بیجار' }, { name: 'سقز' }, { name: 'سنندج' }, { name: 'قروه' }, { name: 'مریوان' }, { name: 'دیواندره' }, { name: 'کامیاران' }, { name: 'سروآباد' }, { name: 'دهگلان' }] },
+    { name: 'همدان', cities: [{ name: 'تویسرکان' }, { name: 'ملایر' }, { name: 'نهاوند' }, { name: 'همدان' }, { name: 'کبودرآهنگ' }, { name: 'اسدآباد' }, { name: 'بهار' }, { name: 'رزن' }, { name: 'فامنین' }, { name: 'درگزین' }] },
+    { name: 'چهارمحال و بختیاری', cities: [{ name: 'بروجن' }, { name: 'شهرکرد' }, { name: 'فارسان' }, { name: 'لردگان' }, { name: 'اردل' }, { name: 'کوهرنگ' }, { name: 'کیار' }, { name: 'سامان' }, { name: 'بن' }, { name: 'خانمیرزا' }, { name: 'فلارد' }, { name: 'فرخ شهر' }] },
+    { name: 'لرستان', cities: [{ name: 'الیگودرز' }, { name: 'بروجرد' }, { name: 'خرم آباد' }, { name: 'دلفان' }, { name: 'دورود' }, { name: 'کوهدشت' }, { name: 'ازنا' }, { name: 'پلدختر' }, { name: 'سلسله' }, { name: 'چگنی' }, { name: 'رومشکان' }, { name: 'معمولان' }] },
+    { name: 'ایلام', cities: [{ name: 'ایلام' }, { name: 'دره شهر' }, { name: 'دهلران' }, { name: 'چرداول' }, { name: 'مهران' }, { name: 'آبدانان' }, { name: 'ایوان' }, { name: 'ملکشاهی' }, { name: 'سیروان' }, { name: 'بدره' }, { name: 'هلیلان' }, { name: 'چوار' }] },
+    { name: 'کهگیلویه و بویراحمد', cities: [{ name: 'بویراحمد' }, { name: 'کهگیلویه' }, { name: 'گچساران' }, { name: 'دنا' }, { name: 'بهمیی' }, { name: 'چرام' }, { name: 'باشت' }, { name: 'لنده' }, { name: 'مارگون' }] },
+    { name: 'بوشهر', cities: [{ name: 'بوشهر' }, { name: 'تنگستان' }, { name: 'دشتستان' }, { name: 'دشتی' }, { name: 'دیر' }, { name: 'کنگان' }, { name: 'گناوه' }, { name: 'دیلم' }, { name: 'جم' }, { name: 'عسلویه' }] },
+    { name: 'زنجان', cities: [{ name: 'ابهر' }, { name: 'خدابنده' }, { name: 'زنجان' }, { name: 'ایجرود' }, { name: 'خرمدره' }, { name: 'طارم' }, { name: 'ماهنشان' }, { name: 'سلطانیه' }] },
+    { name: 'سمنان', cities: [{ name: 'دامغان' }, { name: 'سمنان' }, { name: 'شاهرود' }, { name: 'گرمسار' }, { name: 'مهدی شهر' }, { name: 'آرادان' }, { name: 'میامی' }, { name: 'سرخه' }] },
+    { name: 'یزد', cities: [{ name: 'اردکان' }, { name: 'بافق' }, { name: 'تفت' }, { name: 'مهریز' }, { name: 'یزد' }, { name: 'میبد' }, { name: 'ابرکوه' }, { name: 'اشکذر' }, { name: 'خاتم' }, { name: 'بهاباد' }, { name: 'مروست' }, { name: 'زارچ' }] },
+    { name: 'هرمزگان', cities: [{ name: 'ابوموسی' }, { name: 'بندر عباس' }, { name: 'بندر لنگه' }, { name: 'قشم' }, { name: 'میناب' }, { name: 'جاسک' }, { name: 'رودان' }, { name: 'حاجی آباد' }, { name: 'بستک' }, { name: 'خمیر' }, { name: 'پارسیان' }, { name: 'سیریک' }, { name: 'بشاگرد' }] },
+    { name: 'تهران', cities: [{ name: 'تهران' }, { name: 'دماوند' }, { name: 'ری' }, { name: 'شمیرانات' }, { name: 'ورامین' }, { name: 'شهریار' }, { name: 'اسلامشهر' }, { name: 'رباط‌کریم' }, { name: 'پاکدشت' }, { name: 'فیروزکوه' }, { name: 'قدس' }, { name: 'ملارد' }, { name: 'پیشوا' }, { name: 'بهارستان' }, { name: 'پردیس' }, { name: 'قرچک' }] },
+    { name: 'اردبیل', cities: [{ name: 'اردبیل' }, { name: 'بیله سوار' }, { name: 'خلخال' }, { name: 'مشگین شهر' }, { name: 'گرمی' }, { name: 'پارس آباد' }, { name: 'کوثر' }, { name: 'نمین' }, { name: 'نیر' }, { name: 'سرعین' }, { name: 'اصلاندوز' }, { name: 'انگوت' }] },
+    { name: 'قم', cities: [{ name: 'قم' }, { name: 'جعفرآباد' }, { name: 'کهک' }] },
+    { name: 'قزوین', cities: [{ name: 'بویین زهرا' }, { name: 'تاکستان' }, { name: 'قزوین' }, { name: 'آبیک' }, { name: 'البرز' }, { name: 'آوج' }] },
+    { name: 'گلستان', cities: [{ name: 'بندرگز' }, { name: 'ترکمن' }, { name: 'علی آباد کتول' }, { name: 'کردکوی' }, { name: 'گرگان' }, { name: 'گنبدکاووس' }, { name: 'مینودشت' }, { name: 'آق قلا' }, { name: 'کلاله' }, { name: 'آزادشهر' }, { name: 'رامیان' }, { name: 'مراوه تپه' }, { name: 'گمیشان' }, { name: 'گالیکش' }] },
+    { name: 'خراسان شمالی', cities: [{ name: 'اسفراین' }, { name: 'بجنورد' }, { name: 'جاجرم' }, { name: 'شیروان' }, { name: 'فاروج' }, { name: 'سملقان' }, { name: 'گرمه' }, { name: 'راز و جرگلان' }, { name: 'بام و صفی آباد' }, { name: 'مانه' }] },
+    { name: 'خراسان جنوبی', cities: [{ name: 'بیرجند' }, { name: 'درمیان' }, { name: 'سربیشه' }, { name: 'قاینات' }, { name: 'نهبندان' }, { name: 'سرایان' }, { name: 'فردوس' }, { name: 'بشرویه' }, { name: 'زیرکوه' }, { name: 'خوسف' }, { name: 'طبس' }, { name: 'عشق آباد' }] },
+    { name: 'البرز', cities: [{ name: 'کرج' }, { name: 'ساوجبلاغ' }, { name: 'نظرآباد' }, { name: 'طالقان' }, { name: 'اشتهارد' }, { name: 'فردیس' }, { name: 'چهارباغ' }] },
   ];
 
   const provinces: { id: string; name: string }[] = [];
@@ -96,7 +96,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -112,7 +111,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -128,7 +126,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -144,7 +141,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -159,7 +155,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -174,7 +169,6 @@ async function main() {
       isActive: true,
       isVerified: true,
       emailVerified: true,
-      language: 'fa',
     },
   });
 
@@ -193,7 +187,7 @@ async function main() {
       name: 'فروشگاه الکترونیک تهران',
       description: 'تامین‌کننده معتبر لوازم الکترونیکی و دیجیتال',
       nationalId: '1234567890',
-      businessType: 'حقوقی',
+      businessType: 'company',
       commissionRate: 8.5,
       status: StoreStatus.approved,
       isActive: true,
@@ -214,7 +208,7 @@ async function main() {
       name: 'خانه و آشپزخانه اصفهان',
       description: 'محصولات باکیفیت خانه و آشپزخانه',
       nationalId: '0987654321',
-      businessType: 'حقیقی',
+      businessType: 'individual',
       commissionRate: 7.0,
       status: StoreStatus.approved,
       isActive: true,

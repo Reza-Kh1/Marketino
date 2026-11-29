@@ -1,7 +1,3 @@
-/**
- * AuthController - کنترلر احراز هویت
- * مدیریت ثبت‌نام، ورود، خروج، تغییر رمز و OTP
- */
 import {
   Controller,
   Post,
@@ -12,6 +8,7 @@ import {
   Req,
   HttpCode,
   HttpStatus,
+  Delete,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBody, ApiResponse } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
@@ -19,12 +16,10 @@ import { Response, Request } from 'express';
 import { AuthService } from './auth.service';
 import {
   RegisterDto, LoginDto,
-  ForgotPasswordDto, ResetPasswordDto,
-  SendEmailOtpDto, SendPhoneOtpDto,
-  VerifyEmailOtpDto, VerifyPhoneOtpDto,
-  RegisterSellerOtpDto,
+  ForgotPasswordDto, ResetPasswordDto, SendPhoneOtpDto,
   VerifyResetCodeDto,
   VerifyEmailDto,
+  LoginDtoPhone,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -58,7 +53,7 @@ export class AuthController {
    * ورود کاربر
    */
   @Public()
-  @Post('login')
+  @Post('login-email')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'ورود کاربر' })
   @ApiBody({ type: LoginDto })
@@ -73,10 +68,27 @@ export class AuthController {
     return { success: true, user: result.user, token: result.token };
   }
 
+  @Public()
+  @Post('login-phone')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'ورود کاربر' })
+  @ApiBody({ type: LoginDtoPhone })
+  async loginPhone(@Body() dto: LoginDtoPhone, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.loginPhone(dto);
+    res.cookie('token-marketino', result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+    return { success: true, user: result.user, token: result.token };
+  }
+
+
   /**
    * خروج کاربر
    */
-  @Post('logout')
+  @Delete('logout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'خروج کاربر' })
   async logout(@Res({ passthrough: true }) res: Response) {
@@ -93,18 +105,6 @@ export class AuthController {
   // ============================================
 
   /**
-   * ارسال کد OTP به ایمیل
-   */
-  // @Public()
-  // @Post('send-email-otp')
-  // @HttpCode(HttpStatus.OK)
-  // @ApiOperation({ summary: 'ارسال کد تأیید به ایمیل' })
-  // @ApiBody({ type: SendEmailOtpDto })
-  // async sendEmailOTP(@Body() dto: SendEmailOtpDto) {
-  //   return this.authService.sendEmailOTP(dto);
-  // }
-
-  /**
    * ارسال کد OTP به شماره تلفن
    */
   @Public()
@@ -114,44 +114,6 @@ export class AuthController {
   @ApiBody({ type: SendPhoneOtpDto })
   async sendPhoneOTP(@Body() dto: SendPhoneOtpDto) {
     return this.authService.sendPhoneOTP(dto);
-  }
-
-  /**
-   * تأیید OTP ایمیل و ورود/ثبت‌نام
-   */
-  @Public()
-  @Post('verify-email-otp')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'تأیید کد OTP ایمیل و ورود' })
-  @ApiBody({ type: VerifyEmailOtpDto })
-  async verifyEmailOTP(@Body() dto: VerifyEmailOtpDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.verifyEmailOTP(dto);
-    res.cookie('token-marketino', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-    return { success: true, user: result.user, isNewUser: result.isNewUser, token: result.token };
-  }
-
-  /**
-   * تأیید OTP تلفن و ورود/ثبت‌نام
-   */
-  @Public()
-  @Post('verify-phone-otp')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'تأیید کد OTP تلفن و ورود' })
-  @ApiBody({ type: VerifyPhoneOtpDto })
-  async verifyPhoneOTP(@Body() dto: VerifyPhoneOtpDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.verifyPhoneOTP(dto);
-    res.cookie('token-marketino', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-    return { success: true, user: result.user, isNewUser: result.isNewUser, token: result.token };
   }
 
   // ============================================

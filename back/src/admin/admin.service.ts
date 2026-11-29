@@ -666,14 +666,13 @@ export class AdminService {
         data: {
           ownerId: id,
           name: `${user.firstName || user.username} فروشگاه`,
-          //  Change Lang
-          // nameEn: `${user.firstName || user.username}'s Store`,
           slug: `${user.username}-store`,
           status: data.approved ? 'approved' : 'rejected',
           statusReason: data.reason || null,
           isActive: data.approved,
           isVerified: data.approved,
           commissionRate: 10,
+          rating: { create: {} }
         },
       });
     } else {

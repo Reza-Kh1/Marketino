@@ -62,7 +62,7 @@ export default function LikeButton({ productId, isCard = false }: { productId: s
                 onClick={addWishList}
                 aria-pressed={liked}
                 aria-label="افزودن به علاقه‌مندی‌ها"
-                className={`p-3 cursor-pointer rounded-xl border dark:bg-slate-900/50 transition-all hover:shadow-lg hover:shadow-pink-800/20 
+                className={`p-3 cursor-pointer rounded-xl border dark:bg-slate-900/50 bg-white transition-all hover:shadow-lg hover:shadow-pink-800/20 
                   ${liked
                     ? "dark:border-pink-800 border-red-500 text-red-500 dark:text-pink-800 shadow-[0_0_15px_rgba(236,72,153,0.3)]"
                     : "border-slate-200 dark:border-slate-800 text-slate-400 hover:text-pink-500 hover:border-pink-500/50"

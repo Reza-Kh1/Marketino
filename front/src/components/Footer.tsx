@@ -19,6 +19,7 @@ const FOOTER_SECTIONS = [
       { label: 'درباره ما', href: '/about' },
       { label: 'تماس با ما', href: '/contact' },
       { label: 'قوانین و مقررات', href: '/terms' },
+      { label: 'فروشنده شوید', href: '/register/store' },
     ],
   },
   {

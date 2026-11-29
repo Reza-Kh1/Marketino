@@ -105,7 +105,7 @@ export default function InputForm<TFormValues extends Record<string, any>>({
                         type={type}
                         placeholder={placeholder}
                         disabled={disabled}
-                        autoComplete={autoComplete ? 'on' : 'off'}
+                        autoComplete={autoComplete ? 'on' : 'one-time-code'}
                         defaultValue={defaultValue}
                         min={min}
                         max={max}

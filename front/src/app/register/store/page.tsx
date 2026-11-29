@@ -1,5 +1,6 @@
 import { Store } from "lucide-react";
 import RegisterFormSeller from "./RegisterFormSeller";
+import AuthGate from "./AuthGate";
 
 export default function SellerRegisterPage() {
   return (
@@ -11,7 +12,9 @@ export default function SellerRegisterPage() {
         <h1 className="text-2xl font-black">ثبت‌نام فروشنده</h1>
         <p className="text-muted-foreground mt-2">فروشگاه خود را راه‌اندازی کنید و شروع به فروش کنید</p>
       </div>
-      <RegisterFormSeller />
+      <AuthGate>
+        <RegisterFormSeller />
+      </AuthGate>
     </div>
   );
 }

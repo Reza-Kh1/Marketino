@@ -13,10 +13,10 @@ export default function ReturnsPage() {
   return (
     <div className="min-h-screen" dir="rtl">
       <section className="relative py-16 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-violet-500/5 to-purple-500/5" />
+        <div className="absolute inset-0 bg-linear-to-br from-blue-500/5 via-violet-500/5 to-purple-500/5" />
         <div className="relative max-w-4xl mx-auto px-4 text-center">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-blue-500 to-violet-500 flex items-center justify-center mx-auto mb-6 shadow-xl">
+            <div className="w-20 h-20 rounded-3xl bg-linear-to-br from-blue-500 to-violet-500 flex items-center justify-center mx-auto mb-6 shadow-xl">
               <RotateCcw className="w-10 h-10 text-white" />
             </div>
             <h1 className="text-4xl md:text-5xl font-black mb-6">رویه بازگشت کالا</h1>
@@ -27,7 +27,7 @@ export default function ReturnsPage() {
         </div>
       </section>
 
-      <div className="max-w-4xl mx-auto px-4 pb-16">
+      <div className="max-w-4xl mx-auto px-4 pb-16 mt-5">
         {/* Conditions */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
           {CONDITIONS.map((c, i) => (

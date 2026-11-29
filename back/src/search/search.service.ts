@@ -26,6 +26,7 @@ export class SearchService {
     } = dto;
     const where: Prisma.ProductWhereInput = {
       status: 'approved',
+      store: { isActive: true }
     };
 
     if (category && category !== 'all') {

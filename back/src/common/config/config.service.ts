@@ -25,6 +25,12 @@ const configServices = () => ({
     storeReview: process.env.ALL_STORE_REVIEWS || 10,
     transAction: process.env.ALL_TRANSACTION || 10,
     wallet: process.env.ALL_WALLET || 10,
+    setting: process.env.ALL_SETTING || 10,
+  },
+  return: {
+    returnGraceDays: process.env.RETURN_GRACE_DAYS || 2,
+    dayMS: process.env.DAY_MS || 24 * 60 * 60 * 1000,
+    returnGraceDefualt: process.env.RETURN_GRACE_DEFUALT || 7,
   }
 });
 

@@ -1,6 +1,6 @@
 
 // stores.hooks.ts
-import { AllStoreResponseEntity, AllStoreReviewEntity, FormStoreDTO, FormStoreReviewDTO, Store, storeService } from '@/services/store.service';
+import { AllStoreResponseEntity, AllStoreReviewEntity, FormStoreDTO, FormStoreReviewDTO, MyRequestEntity, Store, storeService } from '@/services/store.service';
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -11,8 +11,9 @@ const STORE_KEYS = {
   listWithFilters: (filters: Record<string, any>) => [...STORE_KEYS.lists(), filters] as const,
   listWithFiltersAdmin: (filters: Record<string, any>) => [...STORE_KEYS.allAdmin, filters] as const,
   details: () => [...STORE_KEYS.all, 'detail'] as const,
-  detail: (id: string) => [...STORE_KEYS.details(), id] as const,
-  reviews: (storeId: string) => [...STORE_KEYS.detail(storeId), 'reviews'] as const,
+  detail: (id: string, notUser: boolean) => [...STORE_KEYS.details(), id, notUser] as const,
+  reviews: (storeId: string) => [...STORE_KEYS.detail(storeId, false), 'reviews'] as const,
+  myReq: () => [...STORE_KEYS.lists(), 'id']
 } as const;
 
 const STORE_KEYS_REVIEW = {
@@ -41,13 +42,22 @@ export function useStoresAdmin(filter: any) {
   });
 }
 
-export function useStore(slug: string) {
+export function useStore(slug: string, notUser = false) {
   return useQuery<Store>({
-    queryKey: STORE_KEYS.detail(slug),
-    queryFn: () => storeService.getBySlug(slug),
+    queryKey: STORE_KEYS.detail(slug, notUser),
+    queryFn: () => storeService.getBySlug(slug, notUser),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     enabled: !!slug,
+  });
+}
+
+export function useMyReq() {
+  return useQuery<MyRequestEntity>({
+    queryKey: STORE_KEYS.myReq(),
+    queryFn: () => storeService.myRequest(),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -58,7 +68,6 @@ export function useCreateStore() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: STORE_KEYS.allAdmin });
       qc.invalidateQueries({ queryKey: STORE_KEYS.all });
-      toast.success('فروشگاه با موفقیت ایجاد شد');
     },
     onError: (err: any) => errorhandler(err, 'خطا در ایجاد فروشگاه'),
   });
@@ -79,6 +88,10 @@ export function useUpdateStore() {
 
 export const errorhandler = (error: any, msg: string) => {
   const messages = error?.response?.data?.message;
+  if (messages === 'Store owner or slug already exists') {
+    toast.error('درخواست فروشندگی شما قبلاً ثبت شده است. لطفاً تا بررسی توسط ادمین منتظر بمانید.', { position: "top-center" });
+    return
+  }
   const list = Array.isArray(messages) ? messages : [messages ?? msg];
   list.forEach((msg: string) => {
     toast.error(msg, { position: "top-center" });

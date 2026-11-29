@@ -1,10 +1,12 @@
 /**
  * User DTOs - اشیاء انتقال داده کاربران
  */
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsEmail, IsOptional, IsNumber, IsIn, Min, Max, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { IsString, IsEmail, IsOptional, IsNumber, IsIn, Min, Max, MaxLength, IsEnum, IsArray, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
-import { StoreStatus as PrismaStoreStatus } from '@prisma/client';
+import { StoreStatus as PrismaStoreStatus, UserRole } from '@prisma/client';
+import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
+import { ToBoolean } from '@/store/dto/store.dto';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({ description: 'نام' })
@@ -25,11 +27,11 @@ export class UpdateProfileDto {
   @MaxLength(20)
   phone?: string;
 
-  @ApiPropertyOptional({ description: 'زبان', enum: ['fa', 'en'] })
+  @ApiPropertyOptional({ description: 'پسورد' })
   @IsOptional()
   @IsString()
-  @IsIn(['fa', 'en'])
-  language?: string;
+  @MaxLength(20)
+  password?: string;
 
   @ApiPropertyOptional({ description: 'آدرس آواتار' })
   @IsOptional()
@@ -37,6 +39,72 @@ export class UpdateProfileDto {
   avatar?: string;
 }
 
+export class CreateUserDto {
+  @ApiProperty({ description: 'نام' })
+  @IsString()
+  username!: string
+
+  @ApiProperty({ description: 'ایمیل' })
+  @IsString()
+  email!: string
+
+  @ApiPropertyOptional({ description: 'شماره تلفن' })
+  @IsOptional()
+  @IsString()
+  phone?: string
+
+  @ApiProperty({ description: 'پسورد' })
+  @IsString()
+  password!: string
+
+  @ApiPropertyOptional({ description: 'نام' })
+  @IsOptional()
+  @IsString()
+  firstName?: string
+
+  @ApiPropertyOptional({ description: 'نام خانوادگی' })
+  @IsOptional()
+  @IsString()
+  lastName?: string
+
+  @ApiPropertyOptional({ description: 'اواتار' })
+  @IsOptional()
+  @IsString()
+  avatar?: string
+
+  @ApiPropertyOptional({ description: 'سطح کاربری', enum: UserRole })
+  @IsOptional()
+  @IsString()
+  @IsEnum(UserRole)
+  role?: UserRole
+
+  @ApiPropertyOptional({
+    description: 'دسترسی‌ها',
+    type: [String],
+    example: ['read:products', 'write:orders'],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  permissions?: string[];
+
+  @ApiPropertyOptional({ description: 'فعال بودن' })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean
+
+  @ApiPropertyOptional({ description: 'تایید شده' })
+  @IsOptional()
+  @IsBoolean()
+  isVerified?: boolean
+
+  @ApiPropertyOptional({ description: 'تایید شدن ایمیل' })
+  @IsOptional()
+  @IsBoolean()
+  emailVerified?: boolean
+}
+
+export class UpdateUserDto extends PartialType(CreateUserDto) { }
 export class BecomeSellerDto {
   @ApiProperty({ description: 'نام فروشگاه' })
   @IsString()
@@ -47,12 +115,6 @@ export class BecomeSellerDto {
   @IsOptional()
   @IsString()
   storeDescription?: string;
-
-  //  Change Lang
-  // @ApiPropertyOptional({ description: 'توضیحات فروشگاه (انگلیسی)' })
-  // @IsOptional()
-  // @IsString()
-  // storeDescriptionEn?: string;
 }
 
 export class VerifySellerDto {
@@ -76,33 +138,26 @@ export class VerifySellerDto {
   commissionRate?: number;
 }
 
-export class UserFilterDto {
+export class UserFilterDto extends DefaultQueryDto {
   @ApiPropertyOptional({ description: 'نقش کاربر', enum: ['buyer', 'seller', 'admin'] })
   @IsOptional()
   @IsString()
   role?: string;
 
-  @ApiPropertyOptional({ description: 'وضعیت فروشنده', enum: ['pending', 'approved', 'rejected'] })
+  @ApiPropertyOptional({ description: 'فعال بودن' })
   @IsOptional()
-  @IsString()
-  sellerStatus?: string;
+  @ToBoolean()
+  @IsBoolean()
+  isActive?: boolean
+
+  @ApiPropertyOptional({ description: 'تایید بودن' })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  isVerified?: boolean
 
   @ApiPropertyOptional({ description: 'عبارت جستجو' })
   @IsOptional()
   @IsString()
   search?: string;
-
-  @ApiPropertyOptional({ description: 'شماره صفحه', default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  page?: number;
-
-  @ApiPropertyOptional({ description: 'تعداد در صفحه', default: 15 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  limit?: number;
 }

@@ -114,17 +114,13 @@ export class EmailService {
   // OTP / Verification
   // -----------------------------------------------------------------------
 
-  async sendOTPEmail(email: string, code: string, lang: string = 'fa'): Promise<void> {
+  async sendOTPEmail(email: string, code: string, lang = 'fa'): Promise<boolean> {
     const isPersian = lang === 'fa';
     const subject = isPersian
       ? `کد تأیید: ${code} - بازارچه آنلاین`
       : `Verification Code: ${code} - Bazarche Online`;
-
-    const html = isPersian
-      ? this.otpTemplateFa(email, code)
-      : this.otpTemplateEn(email, code);
-
-    await this.send({ to: email, subject, html });
+    const html = isPersian ? this.otpTemplateFa(email, code) : this.otpTemplateEn(email, code);
+    return this.send({ to: email, subject, html });
   }
 
   // -----------------------------------------------------------------------

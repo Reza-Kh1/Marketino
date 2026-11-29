@@ -32,6 +32,15 @@ export function useProducts(filter?: any) {
     });
 }
 
+export function useProductAdmin(slug: string) {
+    return useQuery<ProductEntity>({
+        queryKey: PRODUCT_KEYS.detail(slug),
+        queryFn: () => ProductService.getById(slug),
+        staleTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+}
+
 export function useProductSlug(slug: string) {
     return useQuery<ProductEntity>({
         queryKey: PRODUCT_KEYS.detail(slug),

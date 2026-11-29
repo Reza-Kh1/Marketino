@@ -1,5 +1,6 @@
 import axios from "axios";
 import { authApi } from "./api";
+import { authService } from "@/services/auth.service";
 
 export const api = axios.create({
     baseURL: process.env.NEXT_PUBLIC_URL_API,
@@ -71,6 +72,7 @@ api.interceptors.response.use(
     (res) => res,
     (err) => {
         const status = err?.response?.status;
+        
         // Network error
         if (!status) {
             console.error("Network error");
@@ -79,7 +81,7 @@ api.interceptors.response.use(
         // Unauthorized
         if (status === 401) {
             localStorage.removeItem('bazarche_auth_token');
-            authApi.logout()
+            authService.logout()
             if (typeof window !== 'undefined') {
                 window.location.href = '/login';
             }
@@ -88,7 +90,7 @@ api.interceptors.response.use(
         // Forbidden
         if (status === 403) {
             localStorage.removeItem('bazarche_auth_token');
-            authApi.logout()
+            authService.logout()
             if (typeof window !== 'undefined') {
                 window.location.href = '/login';
             }

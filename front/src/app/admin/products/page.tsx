@@ -63,7 +63,7 @@ export default function AdminProductsPage({ isStore = false, storeId }: { isStor
   const formattedSellerOptions = useMemo(() => {
     return dataSeller?.map((item) => ({
       id: item.id,
-      name: `${item.username}(${item.storeName})`,
+      name: `${item.storeSlug}(${item.storeName})`,
     })) || [];
   }, [dataSeller]);
 

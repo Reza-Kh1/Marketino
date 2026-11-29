@@ -14,6 +14,7 @@ type ImageType = {
   customSrc?: string
   onClick?: (value: any) => void
   priority?: boolean
+  unoptimized?: boolean;
   loading?: 'lazy' | 'eager'
 };
 export default function ImgTag({
@@ -27,7 +28,8 @@ export default function ImgTag({
   customSrc,
   onClick,
   loading,
-  priority = false
+  priority = false,
+  unoptimized = false
 }: ImageType) {
   const [load, setLoad] = useState<boolean>(true);
   const [error, setError] = useState<string | StaticImageData | null>(null)
@@ -42,6 +44,7 @@ export default function ImgTag({
           loading={loading || 'lazy'}
           onClick={onClick}
           priority={priority}
+          unoptimized={unoptimized}
           // placeholder="blur"
           // blurDataURL="data:image/gif;base64,..."
           onLoad={() => setLoad(false)}

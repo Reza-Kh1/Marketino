@@ -52,7 +52,6 @@ export function useDeleteMedia(options?: { onSuccess?: () => void }) {
         mutationFn: (key: string) => mediaService.delete(key),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: MEDIA_KEYS.all });
-            toast.success('رسانه با موفقیت حذف شد');
             options?.onSuccess?.();
         },
         onError: (error: any) => {

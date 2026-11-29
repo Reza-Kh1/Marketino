@@ -45,9 +45,9 @@ export class ProductsService {
    */
   async findAll(filters: ProductFilterDto) {
     const page = filters.page || 1;
-    const limit = filters.limit || 12;
-    const skip = (page - 1) * limit;
-    const where: Prisma.ProductWhereInput = { status: filters.status || 'approved' };
+    const limitPage = Number(filters.limit) || Number(this.configService.get('limit.product') || 10);
+    const skip = (page - 1) * limitPage;
+    const where: Prisma.ProductWhereInput = { status: filters.status || 'approved', store: { isActive: true } };
 
     if (filters.category) where.categoryId = filters.category;
     if (filters.seller) where.storeId = filters.seller;
@@ -75,12 +75,12 @@ export class ProductsService {
       this.prisma.product.findMany({
         where,
         select: productSelector,
-        skip, take: limit, orderBy,
+        skip, take: limitPage, orderBy,
       }),
       this.prisma.product.count({ where }),
     ]);
 
-    return { products, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+    return { products, pagination: { page, limit: limitPage, total, totalPages: Math.ceil(total / limitPage) } };
   }
 
   async getProducts(params: ProductSearchDto) {
@@ -249,6 +249,12 @@ export class ProductsService {
     return { message: 'محصول تأیید شد' };
   }
 
+  async getProductAdmin(id: string) {
+
+  }
+
+
+
   async featureProduct(id: string) {
     const product = await this.prisma.product.findUnique({ where: { id } });
     if (!product) throw new NotFoundException('محصول یافت نشد');
@@ -269,6 +275,7 @@ export class ProductsService {
       where: {
         slug,
         status: 'approved',
+        store: { isActive: true }
       },
       select: {
         condition: true, content: true,

@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateProfileDto, UserFilterDto } from './dto/user.dto';
+import { CreateUserDto, UpdateProfileDto, UpdateUserDto, UserFilterDto } from './dto/user.dto';
 import { UserRole } from '@prisma/client';
 import pagination from '@/common/utils/pagination';
 import { ConfigService } from '@nestjs/config';
+import * as bcrypt from 'bcryptjs';
 
 @Injectable()
 export class UsersService {
@@ -45,63 +46,83 @@ export class UsersService {
     }));
   }
 
-  /**
-   * دریافت لیست کاربران با فیلتر و صفحه‌بندی - مخصوص ادمین
-   */
+  async createUser(body: CreateUserDto) {
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = body.password ? await bcrypt.hash(body.password, salt) : undefined
+    return this.prisma.user.create({
+      data: {
+        ...body,
+        password: hashedPassword
+      }
+    })
+  }
+
+  async updateUser(userId: string, body: UpdateUserDto) {
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = body.password ? await bcrypt.hash(body.password, salt) : undefined
+    return this.prisma.user.update({
+      where: {
+        id: userId
+      },
+      data: {
+        ...body,
+        password: hashedPassword
+      }
+    })
+  }
+
+
   async findAll(filters: UserFilterDto) {
-    const page = filters.page || 1;
-    const limit = Number(this.configService.get('limit.users'))
-    const skip = (page - 1) * limit;
+    const { isActive, isVerified, limit, order, page = 1, role, search } = filters
+    const limitPage = Number(limit) || Number(this.configService.get('limit.users'))
+    const skip = (page - 1) * limitPage;
     const where: any = {};
 
-    if (filters.role) where.role = filters.role;
-    if (filters.search) {
+    if (role) where.role = role;
+    if (isActive || isActive !== undefined) where.isActive = isActive;
+    if (isVerified || isVerified !== undefined) where.isVerified = isVerified;
+    if (search) {
       where.OR = [
-        { username: { contains: filters.search, mode: 'insensitive' } },
-        { email: { contains: filters.search, mode: 'insensitive' } },
-        { firstName: { contains: filters.search, mode: 'insensitive' } },
-        { lastName: { contains: filters.search, mode: 'insensitive' } },
+        { username: { contains: search, mode: 'insensitive' } },
+        { email: { contains: search, mode: 'insensitive' } },
+        { firstName: { contains: search, mode: 'insensitive' } },
+        { lastName: { contains: search, mode: 'insensitive' } },
       ];
     }
-
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
         select: {
           id: true, username: true, email: true, firstName: true, lastName: true,
-          phone: true, avatar: true, role: true,
+          phone: true, avatar: true, role: true, permissions: true,
           isActive: true, isVerified: true, createdAt: true, lastLogin: true,
         },
-        skip, take: limit, orderBy: { createdAt: 'desc' },
+        skip, take: limitPage, orderBy: { createdAt: order },
       }),
       this.prisma.user.count({ where }),
     ]);
 
-    return { users, pagination: pagination(total, page, limit) };
+    return { users, pagination: pagination(total, page, limitPage) };
   }
 
   /**
    * به‌روزرسانی پروفایل کاربر
    */
   async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const salt = await bcrypt.genSalt(12);
+    const hashedPassword = await bcrypt.hash(dto.password || '', salt);
     return this.prisma.user.update({
       where: { id: userId },
-      data: dto,
+      data: {
+        ...dto,
+        phone: dto?.phone || undefined,
+        password: dto.password ? hashedPassword : undefined
+      },
       select: {
         id: true, username: true, email: true, firstName: true, lastName: true,
         phone: true, avatar: true, role: true
       },
     });
-  }
-
-  /**
-   * تغییر نقش کاربر - فقط ادمین
-   */
-  async updateRole(userId: string, role: UserRole) {
-    if (!['buyer', 'seller', 'admin', 'superAdmin'].includes(role)) {
-      throw new BadRequestException('نقش نامعتبر است');
-    }
-    return this.prisma.user.update({ where: { id: userId }, data: { role } });
   }
 
   /**

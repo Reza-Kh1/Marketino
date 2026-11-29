@@ -212,8 +212,8 @@ export default function MediaPage() {
       <DialogDelete
         closeModal={() => setModal(null)}
         onDelete={() => {
-          if (selectMedia?.id) {
-            deleteMutate(selectMedia?.id, {
+          if (selectMedia?.url) {
+            deleteMutate(selectMedia?.url, {
               onSuccess: () => {
                 setModal(null)
               }
