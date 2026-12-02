@@ -1,144 +1,106 @@
 'use client';
-
-import CustomButton from "@/components/CustomButton";
-import InputForm from "@/components/inputs/InputForm";
-import ProvinceInput from "@/components/inputs/ProvinceInput";
-import { useAddresses, useCreateAddress, useDeleteAddress, useSetDefaultAddress, useUpdateAddress } from "@/hooks/address.hook";
-import { AddressSchema, FormAddressSchema } from "@/schemas/address.schema";
-import { AddressType } from "@/services/address.service";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, Check, Edit, Plus, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import CustomButton from '@/components/CustomButton';
+import InputForm from '@/components/inputs/InputForm';
+import ProvinceInput from '@/components/inputs/ProvinceInput';
+import { useAddresses, useCreateAddress, useDeleteAddress, useSetDefaultAddress, useUpdateAddress } from '@/hooks/address.hook';
+import { AddressSchema, FormAddressSchema } from '@/schemas/address.schema';
+import { AddressType } from '@/services/address.service';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertTriangle, Check, Edit, MapPin, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import MotionWrapper from '@/components/motion/MotionWrapper';
+import { cn } from '@/lib/utils';
 
 export default function AddressesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
-  // Queries
   const { data: addresses, isLoading, error, refetch } = useAddresses();
-
-  // Mutations
   const { mutate: createAddress, isPending: isCreating } = useCreateAddress();
   const { mutate: updateAddress, isPending: isUpdating } = useUpdateAddress();
   const { mutate: deleteAddress, isPending: isDeleting } = useDeleteAddress();
   const { mutate: setDefaultAddress, isPending: isSettingDefault } = useSetDefaultAddress();
 
-  // Form
   const { handleSubmit, register, reset, formState: { errors }, setValue, watch } = useForm({
     resolver: zodResolver(AddressSchema),
     defaultValues: {
-      title: "",
-      fullName: "",
-      phone: "",
-      provinceId: "",
-      cityId: "",
-      address: "",
-      postalCode: "",
+      title: '',
+      fullName: '',
+      phone: '',
+      provinceId: '',
+      cityId: '',
+      address: '',
+      postalCode: '',
       isDefault: true,
-    }
+    },
   });
 
-  const provinceId = watch('provinceId')
-  const cityId = watch('cityId')
+  const provinceId = watch('provinceId');
+  const cityId = watch('cityId');
 
-  // پر کردن فرم با داده‌های آدرس برای ویرایش
   useEffect(() => {
     if (editingId && addresses) {
       const address = addresses.find((addr) => addr.id === editingId);
       if (address) {
-        setValue("title", address.title || "");
-        setValue("fullName", address.fullName);
-        setValue("phone", address.phone);
-        setValue("provinceId", address.provinceId);
-        setValue("cityId", address.cityId);
-        setValue("address", address.address);
-        setValue("postalCode", address.postalCode || "");
-        setValue("isDefault", address.isDefault);
+        setValue('title', address.title || '');
+        setValue('fullName', address.fullName);
+        setValue('phone', address.phone);
+        setValue('provinceId', address.provinceId);
+        setValue('cityId', address.cityId);
+        setValue('address', address.address);
+        setValue('postalCode', address.postalCode || '');
+        setValue('isDefault', address.isDefault);
       }
     }
   }, [editingId, addresses, setValue]);
 
-  // ریست فرم و بستن حالت ویرایش
   const resetForm = () => {
-    reset({
-      title: "",
-      fullName: "",
-      phone: "",
-      provinceId: "",
-      cityId: "",
-      address: "",
-      postalCode: "",
-      isDefault: false,
-    });
+    reset({ title: '', fullName: '', phone: '', provinceId: '', cityId: '', address: '', postalCode: '', isDefault: false });
     setEditingId(null);
     setShowForm(false);
   };
 
-  // ثبت یا ویرایش آدرس
   const onSubmit = (data: FormAddressSchema) => {
     if (editingId) {
-      // ویرایش آدرس
-      updateAddress(
-        { id: editingId, data },
-        {
-          onSuccess: () => {
-            resetForm();
-          },
-        }
-      );
+      updateAddress({ id: editingId, data }, { onSuccess: () => resetForm() });
     } else {
-      // ایجاد آدرس جدید
-      createAddress(data, {
-        onSuccess: () => {
-          resetForm();
-        },
-      });
+      createAddress(data, { onSuccess: () => resetForm() });
     }
   };
 
-  // حذف آدرس
   const handleDelete = (id: string) => {
-    if (window.confirm("آیا از حذف این آدرس اطمینان دارید؟")) {
-      deleteAddress(id);
-    }
+    if (window.confirm('آیا از حذف این آدرس اطمینان دارید؟')) deleteAddress(id);
   };
 
-  // ست کردن آدرس پیش‌فرض
-  const handleSetDefault = (id: string) => {
-    setDefaultAddress(id);
-  };
+  const handleSetDefault = (id: string) => setDefaultAddress(id);
 
-  // شروع ویرایش
   const handleEdit = (address: AddressType) => {
     setEditingId(address.id);
     setShowForm(true);
-    // اسکرول به فرم
-    document.getElementById("address-form")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById('address-form')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  // لغو ویرایش
-  const handleCancelEdit = () => {
-    resetForm();
-  };
+  const handleCancelEdit = () => resetForm();
 
   if (isLoading) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">
         {[1, 2].map((i) => (
-          <div key={i} className="h-32 bg-accent rounded-2xl animate-pulse" />
+          <div key={i} className="h-32 bg-card border border-border rounded-2xl animate-pulse" />
         ))}
       </div>
     );
   }
 
-  // خطا
   if (error) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8 text-center">
-        <AlertTriangle className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center">
+        <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-rose-500/10 flex items-center justify-center">
+          <AlertTriangle className="w-10 h-10 text-rose-500/50" />
+        </div>
         <p className="text-muted-foreground mb-4">خطا در بارگذاری آدرس‌ها</p>
-        <button onClick={() => refetch()} className="text-primary font-bold">
+        <button onClick={() => refetch()} className="text-violet-600 dark:text-violet-400 font-bold hover:underline">
           تلاش مجدد
         </button>
       </div>
@@ -146,227 +108,186 @@ export default function AddressesPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      {/* عنوان صفحه */}
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">آدرس‌های من</h1>
-        {!showForm && (
-          <CustomButton
-            onClick={() => setShowForm(true)}
-            name="افزودن آدرس جدید"
-            color="white"
-            iconEnd={<Plus className="w-4 h-4" />}
-          />
-        )}
+    <div className="min-h-screen relative overflow-hidden bg-linear-to-b from-slate-50 via-white to-violet-50/30 dark:from-zinc-950 dark:via-zinc-950 dark:to-violet-950/20" dir="rtl">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-violet-500/10 dark:bg-violet-500/15 blur-3xl" />
+        <div className="absolute top-1/3 -left-32 w-96 h-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-3xl" />
       </div>
 
-      {/* فرم ثبت/ویرایش آدرس */}
-      {(showForm || editingId) && (
-        <div id="address-form" className="bg-white dark:bg-accent p-6 rounded-2xl shadow-lg mb-8 border border-gray-200 dark:border-gray-700">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold">
-              {editingId ? "ویرایش آدرس" : "آدرس جدید"}
-            </h2>
-            <button
-              onClick={handleCancelEdit}
-              className="text-muted-foreground hover:text-foreground transition-colors"
-              type="button"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      <div className="relative max-w-3xl mx-auto px-4 py-8">
+        {/* Header */}
+        <MotionWrapper preset="slideUpBlur" className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/30">
+              <MapPin className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black">آدرس‌های من</h1>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {addresses?.length || 0} آدرس ثبت شده
+              </p>
+            </div>
           </div>
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {/* عنوان */}
-            <InputForm
-              name="title"
-              register={register}
-              label="عنوان (اختیاری)"
-              placeholder="مثال: خانه، محل کار"
-              error={errors.title}
+          {!showForm && (
+            <CustomButton
+              onClick={() => setShowForm(true)}
+              name="افزودن آدرس"
+              color="white"
+              iconEnd={<Plus className="w-4 h-4" />}
+              className="bg-linear-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700 shadow-lg shadow-violet-500/25"
             />
+          )}
+        </MotionWrapper>
 
-            {/* نام کامل */}
-            <InputForm
-              name="fullName"
-              register={register}
-              label="نام کامل"
-              placeholder="نام و نام خانوادگی"
-              error={errors.fullName}
-              required
-            />
-
-            {/* شماره تلفن */}
-            <InputForm
-              name="phone"
-              register={register}
-              label="شماره تلفن"
-              placeholder="09123456789"
-              error={errors.phone}
-              required
-            />
-            <ProvinceInput
-              changeCity={(value) => setValue('cityId', value)}
-              changeProvince={(value) => setValue('provinceId', value)}
-              valueCity={cityId}
-              valueProvince={provinceId}
-              errorCity={errors.cityId}
-              errorProvince={errors.provinceId}
-            />
-            {/* آدرس */}
-            <InputForm
-              name="address"
-              register={register}
-              label="آدرس"
-              placeholder="خیابان، پلاک، واحد"
-              error={errors.address}
-              required
-              type="textarea"
-              rows={3}
-            />
-
-            {/* کد پستی */}
-            <InputForm
-              name="postalCode"
-              register={register}
-              label="کد پستی (اختیاری)"
-              placeholder="کد پستی ۱۰ رقمی"
-              error={errors.postalCode}
-            />
-
-            {/* آدرس پیش‌فرض */}
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="isDefault"
-                {...register("isDefault")}
-                className="w-4 h-4 accent-primary"
-              />
-              <label htmlFor="isDefault" className="text-sm font-medium">
-                این آدرس به عنوان پیش‌فرض انتخاب شود
-              </label>
-            </div>
-
-            {/* دکمه‌های فرم */}
-            <div className="flex gap-3 pt-4">
-              <CustomButton
-                type="submit"
-                name={editingId ? "بروزرسانی آدرس" : "ثبت آدرس"}
-                color="white"
-                isPending={isCreating || isUpdating}
-                disabled={isCreating || isUpdating}
-                className="flex-1"
-              />
-              <CustomButton
-                type="button"
-                name="انصراف"
-                color="gray"
-                onClick={handleCancelEdit}
-              />
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* لیست آدرس‌ها */}
-      {addresses && addresses.length > 0 ? (
-        <div className="space-y-4">
-          {addresses.map((address) => (
+        {/* Form */}
+        {(showForm || editingId) && (
+          <MotionWrapper preset="slideUpBlur">
             <div
-              key={address.id}
-              className={`bg-white dark:bg-accent p-5 rounded-2xl border transition-all ${address.isDefault
-                ? "border-primary/50 bg-primary/5 dark:bg-primary/10"
-                : "border-gray-200 dark:border-gray-700"
-                }`}
+              id="address-form"
+              className="relative bg-card/80 backdrop-blur-sm p-6 rounded-2xl shadow-lg border border-violet-500/20 mb-8 overflow-hidden"
             >
-              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-                {/* اطلاعات آدرس */}
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <h3 className="text-lg font-semibold">
-                      {address.title || "آدرس"}
-                    </h3>
-                    {address.isDefault && (
-                      <span className="bg-primary/20 text-primary text-xs px-3 py-1 rounded-full font-medium flex items-center gap-1">
-                        <Check className="w-3 h-3" />
-                        پیش‌فرض
-                      </span>
+              <div className="pointer-events-none absolute top-0 inset-x-0 h-1 bg-linear-to-r from-transparent via-violet-500/60 to-transparent" />
+              <div className="flex justify-between items-center mb-4 pb-4 border-b border-border/50">
+                <h2 className="text-lg font-bold">
+                  {editingId ? 'ویرایش آدرس' : 'آدرس جدید'}
+                </h2>
+                <button
+                  onClick={handleCancelEdit}
+                  className="w-8 h-8 rounded-lg bg-muted hover:bg-accent flex items-center justify-center transition-colors"
+                  type="button"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <InputForm name="title" register={register} label="عنوان (اختیاری)" placeholder="مثال: خانه، محل کار" error={errors.title} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <InputForm name="fullName" register={register} label="نام کامل" placeholder="نام و نام خانوادگی" error={errors.fullName} required />
+                  <InputForm name="phone" register={register} label="شماره تلفن" placeholder="09123456789" error={errors.phone} required />
+                </div>
+                <ProvinceInput
+                  changeCity={(v) => setValue('cityId', v)}
+                  changeProvince={(v) => setValue('provinceId', v)}
+                  valueCity={cityId}
+                  valueProvince={provinceId}
+                  errorCity={errors.cityId}
+                  errorProvince={errors.provinceId}
+                />
+                <InputForm name="address" register={register} label="آدرس" placeholder="خیابان، پلاک، واحد" error={errors.address} required type="textarea" rows={3} />
+                <InputForm name="postalCode" register={register} label="کد پستی (اختیاری)" placeholder="کد پستی ۱۰ رقمی" error={errors.postalCode} />
+
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" {...register('isDefault')} className="w-4 h-4 accent-violet-500" />
+                  <span className="text-sm font-medium">این آدرس به عنوان پیش‌فرض انتخاب شود</span>
+                </label>
+
+                <div className="flex gap-3 pt-4 border-t border-border/50">
+                  <CustomButton type="submit" name={editingId ? 'بروزرسانی' : 'ثبت آدرس'} color="white" isPending={isCreating || isUpdating} disabled={isCreating || isUpdating} className="flex-1 bg-linear-to-r from-violet-600 to-indigo-600 text-white" />
+                  <CustomButton type="button" name="انصراف" color="gray" onClick={handleCancelEdit} />
+                </div>
+              </form>
+            </div>
+          </MotionWrapper>
+        )}
+
+        {/* List */}
+        {addresses && addresses.length > 0 ? (
+          <MotionWrapper preset="slideUpBlur" staggerChildren={0.08} className="space-y-4">
+            {addresses.map((address) => (
+              <div
+                key={address.id}
+                className={cn(
+                  'group relative bg-card/80 backdrop-blur-sm p-5 rounded-2xl border transition-all duration-300 overflow-hidden',
+                  address.isDefault
+                    ? 'border-violet-500/40 shadow-lg shadow-violet-500/5'
+                    : 'border-border hover:border-violet-500/30 hover:shadow-md'
+                )}
+              >
+                {address.isDefault && (
+                  <div className="absolute top-0 inset-x-0 h-1 bg-linear-to-r from-transparent via-violet-500/60 to-transparent" />
+                )}
+
+                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h3 className="text-lg font-bold">{address.title || 'آدرس'}</h3>
+                      {address.isDefault && (
+                        <span className="inline-flex items-center gap-1 bg-violet-500/10 text-violet-600 dark:text-violet-400 text-xs px-3 py-1 rounded-full font-bold border border-violet-500/20">
+                          <Check className="w-3 h-3" />
+                          پیش‌فرض
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{address.fullName}</p>
+                    <p className="text-sm text-muted-foreground dir-ltr">{address.phone}</p>
+                    <p className="text-sm">{address.address}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {address.province.name}، {address.city.name}
+                    </p>
+                    {address.postalCode && (
+                      <p className="text-sm text-muted-foreground dir-ltr">کد پستی: {address.postalCode}</p>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {address.fullName}
-                  </p>
-                  <p className="text-sm text-muted-foreground dir-ltr">
-                    {address.phone}
-                  </p>
-                  <p className="text-sm">
-                    {address.address}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {address.province.name}، {address.city.name}
-                  </p>
-                  {address.postalCode && (
-                    <p className="text-sm text-muted-foreground dir-ltr">
-                      کد پستی: {address.postalCode}
-                    </p>
-                  )}
-                </div>
 
-                {/* دکمه‌های عملیاتی */}
-                <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch">
-                  {!address.isDefault && (
+                  <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch shrink-0">
+                    {!address.isDefault && (
+                      <CustomButton
+                        onClick={() => handleSetDefault(address.id)}
+                        color="icon"
+                        size="sm"
+                        tooltip="پیش‌فرض"
+                        className="border-violet-500/20 text-violet-600 hover:bg-violet-500/10"
+                        isPending={isSettingDefault}
+                        disabled={isSettingDefault}
+                        iconEnd={<Check className="w-3 h-3" />}
+                      />
+                    )}
                     <CustomButton
-                      onClick={() => handleSetDefault(address.id)}
-                      color="icon"
-
+                      onClick={() => handleEdit(address)}
+                      color="iconBlack"
+                      className="border-border hover:bg-violet-500/10 hover:text-violet-600"
                       size="sm"
-                      tooltip="به عنوان پیش فرض"
-                      className="border-accent-foreground border text-xs"
-                      isPending={isSettingDefault}
-                      disabled={isSettingDefault}
-                      iconEnd={<Check className="w-3 h-3" />}
+                      tooltip="ویرایش"
+                      iconEnd={<Edit className="w-3 h-3" />}
                     />
-                  )}
-                  <CustomButton
-                    onClick={() => handleEdit(address)}
-                    color="iconBlack"
-                    className="border-accent-foreground border"
-                    size="sm"
-                    tooltip="ویرایش آدرس"
-                    iconEnd={<Edit className="w-3 h-3" />}
-                  />
-                  <CustomButton
-                    onClick={() => handleDelete(address.id)}
-                    color="iconDelete"
-                    size="sm"
-                    tooltip="حذف آدرس"
-                    className="border-accent-foreground border"
-                    isPending={isDeleting}
-                    disabled={isDeleting}
-                    iconEnd={<Trash2 className="w-3 h-3" />}
-                  />
+                    <CustomButton
+                      onClick={() => handleDelete(address.id)}
+                      color="iconDelete"
+                      size="sm"
+                      tooltip="حذف"
+                      className="border-border hover:bg-rose-500/10 hover:text-rose-600"
+                      isPending={isDeleting}
+                      disabled={isDeleting}
+                      iconEnd={<Trash2 className="w-3 h-3" />}
+                    />
+                  </div>
                 </div>
               </div>
+            ))}
+          </MotionWrapper>
+        ) : (
+          <MotionWrapper preset="slideUpBlur">
+            <div className="relative bg-card/80 backdrop-blur-sm border border-border rounded-3xl py-16 px-6 text-center overflow-hidden">
+              <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-violet-500/10 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl" />
+              <div className="relative">
+                <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-violet-500/10 flex items-center justify-center">
+                  <MapPin className="w-10 h-10 text-violet-500/50" />
+                </div>
+                <h3 className="text-xl font-black mb-2">هیچ آدرسی ثبت نشده</h3>
+                <p className="text-muted-foreground text-sm mb-6">اولین آدرس خود را برای ارسال سریع‌تر ثبت کنید</p>
+                <CustomButton
+                  onClick={() => setShowForm(true)}
+                  name="افزودن آدرس"
+                  color="white"
+                  className="bg-linear-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/25"
+                />
+              </div>
             </div>
-          ))}
-        </div>
-      ) : (
-        // حالت خالی
-        <div className="text-center py-16 bg-accent/20 rounded-2xl">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-accent flex items-center justify-center">
-            <Plus className="w-8 h-8 text-muted-foreground/50" />
-          </div>
-          <h3 className="text-lg font-medium mb-2">هیچ آدرسی ثبت نشده است</h3>
-          <p className="text-muted-foreground text-sm mb-4">
-            برای ثبت آدرس جدید، دکمه "افزودن آدرس جدید" را کلیک کنید
-          </p>
-          <CustomButton
-            onClick={() => setShowForm(true)}
-            name="افزودن آدرس جدید"
-            color="white"
-          />
-        </div>
-      )}
+          </MotionWrapper>
+        )}
+      </div>
     </div>
   );
 }

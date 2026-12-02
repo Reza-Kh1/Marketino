@@ -1,9 +1,10 @@
-import { PrismaClient, UserRole, StoreStatus, ProductCondition, ProductStatus, StatusDiscount, DiscountType, ImageUseCase, ReviewApproval } from '@prisma/client';
+import { PrismaClient, UserRole, StoreStatus, ProductCondition, ProductStatus, StatusDiscount, DiscountType, ImageUseCase, ReviewApproval, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
-
+// seller1@marketino.ir
+// superadmin@marketino.ir
 const images = [
   'marketino/image/2026/07/images-1-853487-2020.jpg',
   'marketino/image/2026/07/images-10-817629-1874.jpg',
@@ -815,6 +816,147 @@ async function main() {
     });
   }
   console.log('Created store shipping methods (3 per store)');
+
+
+  const PAGES = [
+    {
+      key: 'page.contact',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'تماس با ما',
+        description: 'ما همیشه آماده شنیدن نظرات، پیشنهادات و سوالات شما هستیم.',
+        info: [
+          { icon: 'Phone', title: 'تلفن', value: '۰۲۱-۴۱۰۰۲۰۰۰', sub: 'شنبه تا پنجشنبه ۹ صبح تا ۶ عصر' },
+          { icon: 'Mail', title: 'ایمیل', value: 'support@bazarche.ir', sub: 'پاسخگویی در کمتر از ۲۴ ساعت' },
+          { icon: 'MapPin', title: 'آدرس', value: 'تهران، خیابان ولیعصر، مرکز تجارت الکترونیک', sub: 'کد پستی: ۱۹۶۸۶۱۳۳۷۳' },
+          { icon: 'Clock', title: 'ساعت کاری', value: '۹:۰۰ صبح تا ۱۸:۰۰', sub: 'شنبه تا پنجشنبه' },
+        ],
+      },
+    },
+    {
+      key: 'page.about',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'درباره بازارچه',
+        description: 'بازارچه پلتفرمی مدرن برای خرید و فروش آنلاین در ایران است.',
+        values: [
+          { icon: 'Target', title: 'ماموریت ما', desc: 'ایجاد بستری امن، سریع و شفاف برای خرید و فروش آنلاین' },
+          { icon: 'Shield', title: 'اعتماد و امنیت', desc: 'امنیت معاملات و اطلاعات کاربران اولویت اصلی ماست' },
+          { icon: 'Zap', title: 'سرعت و کیفیت', desc: 'تجربه خریدی سریع و بدون مشکل را برای شما فراهم می‌کنیم' },
+          { icon: 'Heart', title: 'رضایت مشتری', desc: 'رضایت شما هدف نهایی ماست' },
+        ],
+        stats: [
+          { icon: 'Store', label: 'فروشنده فعال', value: '+۵۰۰' },
+          { icon: 'Package', label: 'محصول', value: '+۱۰,۰۰۰' },
+          { icon: 'Users', label: 'مشتری راضی', value: '+۵۰,۰۰۰' },
+          { icon: 'Calendar', label: 'سال تجربه', value: '۳+' },
+        ],
+        team: [
+          { name: 'علی رحیمی', role: 'مدیرعامل و بنیان‌گذار', avatar: 'AR' },
+          { name: 'سارا محمدی', role: 'مدیر فنی', avatar: 'SM' },
+          { name: 'رضا حسینی', role: 'مدیر محصول', avatar: 'RH' },
+          { name: 'مریم احمدی', role: 'مدیر بازاریابی', avatar: 'MA' },
+        ],
+        vision: 'ما می‌خواهیم بازارچه به بزرگترین و معتبرترین پلتفرم تجارت الکترونیک ایران تبدیل شود.',
+      },
+    },
+    {
+      key: 'page.returns',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'رویه بازگشت کالا',
+        description: 'ما به کیفیت محصولات و رضایت شما متعهد هستیم.',
+        conditions: [
+          { icon: 'Clock', title: 'مهلت ۷ روزه', desc: 'شما تا ۷ روز پس از دریافت کالا فرصت دارید درخواست مرجوعی ثبت کنید.' },
+          { icon: 'CheckCircle', title: 'کالا سالم و بازنشده', desc: 'کالا باید در بسته‌بندی اصلی و بدون آسیب فیزیکی باشد.' },
+          { icon: 'Shield', title: 'دلیل موجه', desc: 'انصراف از خرید، کالای معیوب، مغایرت با توضیحات از دلایل قابل قبول هستند.' },
+          { icon: 'AlertTriangle', title: 'موارد استثنا', desc: 'مواد غذایی، محصولات بهداشتی و کالاهای سفارشی مشمول مرجوعی نمی‌شوند.' },
+        ],
+        steps: [
+          { title: 'ثبت درخواست', desc: 'وارد پنل کاربری خود شوید و روی گزینه "درخواست مرجوعی" کلیک کنید.' },
+          { title: 'انتخاب دلیل', desc: 'دلیل مرجوعی را انتخاب کرده و توضیحات ارسال کنید.' },
+          { title: 'بررسی توسط تیم پشتیبانی', desc: 'تیم پشتیبانی درخواست شما را بررسی می‌کند.' },
+          { title: 'بازگشت کالا و تسویه', desc: 'مبلغ پرداختی به کیف پول یا حساب بانکی شما بازگردانده می‌شود.' },
+        ],
+        notice: 'بازگشت وجه بسته به روش پرداخت اولیه شما انجام می‌شود. زمان تسویه معمولاً ۲۴ تا ۷۲ ساعت کاری است.',
+      },
+    },
+    {
+      key: 'page.guide',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'راهنمای خرید',
+        description: 'با مطالعه این راهنما، یک خرید امن و لذت‌بخش را در بازارچه تجربه کنید.',
+        steps: [
+          { icon: 'Search', title: 'جستجو و انتخاب محصول', desc: 'محصول مورد نظر خود را از طریق جستجو یا دسته‌بندی‌ها پیدا کنید.' },
+          { icon: 'ShoppingCart', title: 'افزودن به سبد خرید', desc: 'پس از انتخاب محصول، تعداد مورد نظر را وارد کرده و به سبد خرید اضافه کنید.' },
+          { icon: 'CreditCard', title: 'تسویه حساب', desc: 'آدرس تحویل را وارد و روش پرداخت را انتخاب کنید.' },
+          { icon: 'Package', title: 'تأیید و بسته‌بندی', desc: 'فروشنده سفارش شما را آماده ارسال می‌کند.' },
+          { icon: 'Truck', title: 'ارسال و تحویل', desc: 'سفارش با پست یا پیک ارسال می‌شود.' },
+          { icon: 'Star', title: 'بررسی و امتیازدهی', desc: 'پس از دریافت کالا، نظر و امتیاز خود را ثبت کنید.' },
+        ],
+        tips: [
+          { title: 'قبل از خرید، مشخصات را دقیق بخوانید', desc: 'توضیحات محصول، سایز، رنگ و سایر مشخصات را بررسی کنید.' },
+          { title: 'نظرات خریداران قبلی را بخوانید', desc: 'تجربه دیگران به شما در تصمیم‌گیری کمک می‌کند.' },
+          { title: 'از فروشندگان معتبر خرید کنید', desc: 'فروشندگانی که نشان تأیید شده دارند، قابل اعتمادترند.' },
+          { title: 'فاکتور خرید را نگه دارید', desc: 'در صورت نیاز به مرجوعی، فاکتور ضروری است.' },
+        ],
+      },
+    },
+    {
+      key: 'page.terms',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'قوانین و مقررات',
+        description: 'لطفاً قبل از استفاده از خدمات بازارچه، قوانین زیر را مطالعه فرمایید.',
+        sections: [
+          { icon: 'UserCheck', title: '۱. شرایط عضویت', text: 'ثبت‌نام در بازارچه به منزله پذیرش قوانین است.' },
+          { icon: 'Shield', title: '۲. حریم خصوصی', text: 'بازارچه متعهد به محافظت از اطلاعات شخصی کاربران است.' },
+          { icon: 'Scale', title: '۳. قوانین فروشندگان', text: 'فروشندگان موظف به ارائه اطلاعات دقیق محصول هستند.' },
+          { icon: 'Ban', title: '۴. کالاهای ممنوعه', text: 'فروش کالاهای غیرمجاز و قاچاق ممنوع است.' },
+          { icon: 'Copyright', title: '۵. حقوق مالکیت معنوی', text: 'تمامی محتوای سایت تحت حمایت قوانین مالکیت معنوی است.' },
+          { icon: 'ScrollText', title: '۶. تغییرات قوانین', text: 'بازارچه حق بروزرسانی قوانین را دارد.' },
+        ],
+        lastUpdated: 'فروردین ۱۴۰۴',
+        contactEmail: 'support@bazarche.ir',
+      },
+    },
+    {
+      key: 'page.faq',
+      group: 'pages',
+      isPublic: true,
+      value: {
+        title: 'سوالات متداول',
+        description: 'پاسخ سوالات پرتکرار شما در این صفحه جمع‌آوری شده است',
+        faqs: [
+          { q: 'چگونه در بازارچه ثبت‌نام کنم؟', a: 'برای ثبت‌نام، روی دکمه "ورود / ثبت‌نام" کلیک کنید.', cat: 'ثبت‌نام' },
+          { q: 'چگونه فروشنده شوم؟', a: 'در صفحه ثبت‌نام گزینه "ثبت‌نام فروشنده" را انتخاب کنید.', cat: 'فروشندگی' },
+          { q: 'هزینه فروش در بازارچه چقدر است؟', a: 'ثبت‌نام رایگان است و فقط درصد کمیسیون از هر فروش دریافت می‌شود.', cat: 'فروشندگی' },
+          { q: 'روش‌های پرداخت چیست؟', a: 'کارت‌های بانکی، کیف پول و پرداخت در محل.', cat: 'پرداخت' },
+          { q: 'مدت زمان ارسال چقدر است؟', a: 'تهران ۱-۲ روز و شهرستان‌ها ۳-۵ روز کاری.', cat: 'ارسال' },
+          { q: 'چگونه سفارش خود را پیگیری کنم؟', a: 'با کد رهگیری از صفحه "پیگیری سفارش".', cat: 'سفارشات' },
+          { q: 'آیا می‌توانم سفارش را مرجوع کنم؟', a: 'تا ۷ روز پس از دریافت کالا امکان مرجوعی وجود دارد.', cat: 'سفارشات' },
+          { q: 'چگونه از فروشنده شکایت کنم؟', a: 'از بخش "گزارش تخلف" در فوتر سایت.', cat: 'پشتیبانی' },
+          { q: 'آیا اطلاعات من امن است؟', a: 'بله، تمام ارتباطات با SSL رمزنگاری می‌شود.', cat: 'امنیت' },
+          { q: 'ساعت کاری پشتیبانی چیست؟', a: 'شنبه تا پنجشنبه ۹ صبح تا ۹ شب.', cat: 'پشتیبانی' },
+        ],
+      },
+    },
+  ];
+
+  for (const page of PAGES) {
+    await prisma.siteSetting.upsert({
+      where: { key: page.key },
+      update: { group: page.group, value: page.value, isPublic: page.isPublic },
+      create: page,
+    });
+    console.log(`✅ Seeded: ${page.key}`);
+  }
 
   console.log('Seed completed successfully.');
 }

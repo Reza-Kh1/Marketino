@@ -5,6 +5,8 @@ import Footer from '@/components/Footer';
 import { Providers } from '@/app/providers';
 import localFont from "next/font/local";
 import { cn } from '@/lib/utils';
+import { fetchApi } from '@/lib/fetchApi';
+import { SeoEntity } from '@/services/seo.service';
 export const vazir = localFont({
     src: [
         { path: "../fonts/Vazir-Light.woff2", weight: "300", style: "normal" },
@@ -17,11 +19,10 @@ export const vazir = localFont({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
+    const res = await fetchApi<SeoEntity>({ url: 'seo/path/defualt', cache: 'no-cache' });
+
     return {
-        title:  'مارکتینو' ,
-        alternates: {
-            languages: { fa: '/fa', en: '/en' },
-        },
+        title: 'مارکتینو'
     };
 }
 

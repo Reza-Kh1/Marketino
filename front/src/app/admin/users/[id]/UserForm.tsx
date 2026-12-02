@@ -16,31 +16,7 @@ import SelectCustom from '@/components/inputs/SelectCustom';
 import { userFormSchema, UserFormValues } from '@/schemas/users.schema';
 import AutocompleteCustom from '@/components/inputs/AutoCompleteCustom';
 import { toast } from 'sonner';
-
-export const dataPermissions = [
-    { name: 'داشبورد', id: 'dashboard' },
-    { name: 'تسویه حساب', id: 'checkouts' },
-    { name: 'سفارشات فروشنده', id: 'orders-store' },
-    { name: 'سبد خرید', id: 'carts' },
-    { name: 'تخفیف ها', id: 'discounts' },
-    { name: 'بنر ها', id: 'banners' },
-    { name: 'محصولات', id: 'products' },
-    { name: 'وریانت', id: 'variant' },
-    { name: 'نظرات محصولات', id: 'reviews-product' },
-    { name: 'نظرات فروشنده', id: 'reviews-store' },
-    { name: 'پرسش و پاسخ', id: 'qna' },
-    { name: 'کاربران', id: 'users' },
-    { name: 'فروشندگان', id: 'stores' },
-    { name: 'دسته بندی', id: 'categories' },
-    { name: 'تیکت', id: 'tickets' },
-    { name: 'گزارشات', id: 'reports' },
-    { name: 'رسانه', id: 'media' },
-    { name: 'رنگ', id: 'colors' },
-    { name: 'برند', id: 'brand' },
-    { name: 'شهر و استان', id: 'city' },
-    { name: 'اعلان ها', id: 'notifications' },
-    { name: 'تنظیمات', id: 'settings' },
-]
+import { dataPermissions } from '../../layout';
 
 export default function UserForm({ user }: { user?: UserDetailEntity }) {
     const router = useRouter();

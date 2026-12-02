@@ -253,8 +253,7 @@ export class WalletService {
   async createMyWallet(userId: string, role: UserRole) {
     await this.prisma.wallet.create({
       data: {
-        userId,
-        isPlatform: role === 'superAdmin'
+        userId
       }
     })
     return { succee: true }

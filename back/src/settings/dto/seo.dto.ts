@@ -1,9 +1,4 @@
-import {
-  IsString,
-  IsOptional,
-  IsBoolean,
-  IsUrl,
-} from 'class-validator';
+import { IsString, IsOptional, IsBoolean, IsInt, IsObject } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { ToBoolean } from '@/store/dto/store.dto';
 import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
@@ -13,6 +8,35 @@ export class CreateSeoDto {
   @IsString()
   pagePath!: string;
 
+  // ─── محتوای صفحه (فقط صفحات ثابت) ───
+  @ApiPropertyOptional({ example: 'فروشگاه مارکتینو | خرید آنلاین' })
+  @IsOptional()
+  @IsString()
+  pageTitle?: string;
+
+  @ApiPropertyOptional({ example: 'خرید انواع محصولات...', description: 'Markdown' })
+  @IsOptional()
+  @IsString()
+  content?: string;
+
+  @ApiPropertyOptional({ example: true, default: true })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  isPublished?: boolean;
+
+  @ApiPropertyOptional({ example: false, default: false })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  showInFooter?: boolean;
+
+  @ApiPropertyOptional({ example: 0, default: 0 })
+  @IsOptional()
+  @IsInt()
+  sortOrder?: number;
+
+  // ─── سئو ───
   @ApiPropertyOptional({ example: 'فروشگاه مارکتینو | خرید آنلاین' })
   @IsOptional()
   @IsString()
@@ -28,6 +52,16 @@ export class CreateSeoDto {
   @IsString()
   keywords?: string;
 
+  @ApiPropertyOptional({ example: 'عنوان OG' })
+  @IsOptional()
+  @IsString()
+  ogTitle?: string;
+
+  @ApiPropertyOptional({ example: 'توضیحات OG' })
+  @IsOptional()
+  @IsString()
+  ogDescription?: string;
+
   @ApiPropertyOptional({ example: 'https://cdn.example.com/og.jpg' })
   @IsOptional()
   @IsString()
@@ -37,6 +71,11 @@ export class CreateSeoDto {
   @IsOptional()
   @IsString()
   canonical?: string;
+
+  @ApiPropertyOptional({ description: 'داده ساختاریافته JSON-LD' })
+  @IsOptional()
+  @IsObject()
+  jsonLd?: Record<string, any>;
 
   @ApiPropertyOptional({ example: false, default: false })
   @IsOptional()
@@ -70,6 +109,18 @@ export class SearchSeoDto extends DefaultQueryDto {
   @ToBoolean()
   @IsBoolean()
   noFollow?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  isPublished?: boolean;
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @ToBoolean()
+  @IsBoolean()
+  showInFooter?: boolean;
 }
 
 export class GetSeoDto {

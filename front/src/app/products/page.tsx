@@ -26,6 +26,8 @@ import MotionWrapper from '@/components/motion/MotionWrapper';
 import ProductCard from '@/components/product/ProductCard';
 import { BrandType } from '@/services/brand.service';
 import SwiperSlider from '@/components/swiper/SwiperSlider';
+import { PublicBannerEntity } from '@/services/banner.service';
+import { BannerCarousel } from '@/components/BannerCarousel';
 
 type ProductsPayload = {
   products: ProductEntity[];
@@ -114,6 +116,9 @@ export const getFeatured = async () =>
 export const getCategorys = async () =>
   safeFetch<CategorysTypes[]>('categories/products?parentId=true');
 
+export const getBanner = async () =>
+  safeFetch<PublicBannerEntity[]>('banner/position?positions=HOME&positions=SIDEBAR');
+
 export async function generateMetadata(): Promise<Metadata> {
 
   const title = 'محصولات | بازارچه — خرید آنلاین با ضمانت اصالت و ارسال سریع';
@@ -194,15 +199,15 @@ function buildProductListItems(
 }
 
 export default async function ProductsPage() {
-  const [lastProducts, brandData, offerData, featuredData, categoryData] =
+  const [lastProducts, brandData, offerData, featuredData, categoryData, banner] =
     await Promise.all([
       getLastProducts(),
       getBrands(),
       getOffer(),
       getFeatured(),
       getCategorys(),
+      getBanner()
     ]);
-
   const featuredProducts = featuredData?.products ?? [];
   const offerProducts = offerData?.products ?? [];
   const latestProducts = lastProducts?.products ?? [];
@@ -309,7 +314,7 @@ export default async function ProductsPage() {
             <span aria-hidden>/</span>
             <span className="text-foreground font-medium">محصولات</span>
           </nav>
-
+          <BannerCarousel position={banner} />
           <div className="grid lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300">

@@ -13,6 +13,7 @@ import { fetchApi } from "@/lib/fetchApi";
 import NotFound from "../../not-found";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import ViewTracker from "./ViewTracker";
 
 const TRUST_BADGES = [
   { icon: Truck, title: "تحویل اکسپرس", desc: "ارسال برق‌آسا زیر ۲۴ ساعت", color: "from-cyan-500 to-blue-600", shadow: "shadow-cyan-500/20" },
@@ -79,6 +80,7 @@ export default async function ProductDetailPage({ params }: PagePropsType) {
 
   return (
     <>
+      <ViewTracker productId={product.id} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

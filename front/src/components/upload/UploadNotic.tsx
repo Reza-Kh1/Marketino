@@ -28,7 +28,7 @@ export default function UploadNotic() {
         <>
             <button type="button" onClick={() => setOpen(!open)} className="text-xs mb-2 hover:text-blue transition-all cursor-pointer">پیش از بارگذاری هرگونه رسانه، قوانین و ضوابط ارسال فایل را مطالعه فرمایید.</button>
             <Dialog open={open} onOpenChange={() => setOpen(!open)}>
-                <DialogContent showCloseButton={false} className="max-w-2xl! bg-(--admin-bg-sidebar) backdrop-blur-xl border-(--admin-destructive)/20">
+                <DialogContent showCloseButton={false} className="max-w-2xl! bg-accent backdrop-blur-xl border-(--admin-destructive)/20">
                     <DialogHeader>
                         <MotionWrapper preset='fadeUp'>
                             <DialogTitle className="text-admin-text-primary">قوانین و ضوابط ارسال فایل</DialogTitle>
@@ -60,7 +60,7 @@ export default function UploadNotic() {
                     />
                     <DialogFooter className='flex items-center justify-between!'>
                         <MotionWrapper delay={0.3} preset='fadeUp' className=''>
-                            <CustomButton iconEnd={<BookOpenCheck className='w-4 h-4' />} name='مطالعه کردم' size='sm' onClick={() => setOpen(!open)} />
+                            <CustomButton iconEnd={<BookOpenCheck className='w-4 h-4' />} color='white' name='مطالعه کردم' size='sm' onClick={() => setOpen(!open)} />
                         </MotionWrapper>
                     </DialogFooter>
                 </DialogContent>

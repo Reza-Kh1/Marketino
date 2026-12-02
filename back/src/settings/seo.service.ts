@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -21,7 +17,6 @@ export class SeoService {
     private readonly configService: ConfigService,
   ) {}
 
-  // نرمال‌سازی مسیر: /Products/ → /products
   private normalizePath(path: string): string {
     if (!path) return '/';
     const p = path.trim().toLowerCase().replace(/\/+$/, '');
@@ -29,20 +24,22 @@ export class SeoService {
   }
 
   async getAll(query: SearchSeoDto) {
-    const { limit, order, page = 1, search, noIndex, noFollow } = query;
-    const limitPage =
-      Number(limit) || Number(this.configService.get('limit.setting'));
+    const { limit, order, page = 1, search, noIndex, noFollow, isPublished, showInFooter } = query;
+    const limitPage = Number(limit) || Number(this.configService.get('limit.setting'));
     const skip = (page - 1) * limitPage;
 
     const where: Prisma.SeoMetadataWhereInput = {};
 
     if (noIndex !== undefined) where.noIndex = noIndex;
     if (noFollow !== undefined) where.noFollow = noFollow;
+    if (isPublished !== undefined) where.isPublished = isPublished;
+    if (showInFooter !== undefined) where.showInFooter = showInFooter;
 
     if (search) {
       where.OR = [
         { pagePath: { contains: search, mode: 'insensitive' } },
         { title: { contains: search, mode: 'insensitive' } },
+        { pageTitle: { contains: search, mode: 'insensitive' } },
         { description: { contains: search, mode: 'insensitive' } },
       ];
     }
@@ -52,7 +49,11 @@ export class SeoService {
         where,
         skip,
         take: limitPage,
-        orderBy: { createdAt: order },
+        select:{
+          id:true,
+          createdAt:true,description:true,isPublished:true,noFollow:true,noIndex:true,pagePath:true,pageTitle:true,title:true,updatedAt:true,showInFooter:true,sortOrder:true,
+        },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: order }],
       }),
       this.prisma.seoMetadata.count({ where }),
     ]);
@@ -60,32 +61,47 @@ export class SeoService {
     return { items, pagination: pagination(total, page, limitPage) };
   }
 
-  async get(dto: GetSeoDto) {
-    const pagePath = this.normalizePath(dto.pagePath);
+  async get(dto: string) {
+    const pagePath = this.normalizePath(dto);
 
     const seo = await this.prisma.seoMetadata.findUnique({
       where: { pagePath },
       select: {
         pagePath: true,
+        pageTitle: true,
+        content: true,
+        isPublished: true,
+        showInFooter: true,
+        sortOrder: true,
         title: true,
         description: true,
         keywords: true,
+        ogTitle: true,
+        ogDescription: true,
         ogImage: true,
         canonical: true,
+        jsonLd: true,
         noIndex: true,
         noFollow: true,
       },
     });
 
     if (!seo) {
-      // اگر صفحه سئو ندارد، مقادیر خالی برگردان (برای فرانت راحت‌تر است)
       return {
         pagePath,
+        pageTitle: null,
+        content: null,
+        isPublished: false,
+        showInFooter: false,
+        sortOrder: 0,
         title: null,
         description: null,
         keywords: null,
+        ogTitle: null,
+        ogDescription: null,
         ogImage: null,
         canonical: null,
+        jsonLd: null,
         noIndex: false,
         noFollow: false,
       };
@@ -103,9 +119,7 @@ export class SeoService {
   async create(dto: CreateSeoDto) {
     const pagePath = this.normalizePath(dto.pagePath);
 
-    const exists = await this.prisma.seoMetadata.findUnique({
-      where: { pagePath },
-    });
+    const exists = await this.prisma.seoMetadata.findUnique({ where: { pagePath } });
     if (exists) {
       throw new BadRequestException('برای این مسیر قبلاً سئو ثبت شده است');
     }
@@ -116,14 +130,12 @@ export class SeoService {
   }
 
   async update(id: string, dto: UpdateSeoDto) {
-    await this.getById(id); // چک وجود
+    await this.getById(id);
 
-    // اگر pagePath تغییر کرده، نرمال‌سازی شود
     const data: Prisma.SeoMetadataUpdateInput = { ...dto };
     if (dto.pagePath) {
       data.pagePath = this.normalizePath(dto.pagePath);
 
-      // چک تکرار pagePath جدید
       const exists = await this.prisma.seoMetadata.findFirst({
         where: { pagePath: data.pagePath as string, NOT: { id } },
       });

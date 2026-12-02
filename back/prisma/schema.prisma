@@ -64,6 +64,22 @@ model User {
   @@map("users")
 }
 
+model OtpCode {
+  id        String     @id @default(uuid())
+  contact   String
+  code      String
+  type      OtpType
+  purpose   OtpPurpose @default(auth)
+  used      Boolean    @default(false)
+  expiresAt DateTime   @map("expires_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([contact])
+  @@index([expiresAt])
+  @@index([contact, purpose, used, expiresAt])
+  @@map("otp_codes")
+}
+
 model Store {
   id String @id @default(uuid())
 
@@ -954,46 +970,45 @@ model Banner {
 }
 
 model SeoMetadata {
-  id       String      @id @default(uuid())
-  pagePath String      @unique @map("page_path")
+  id       String @id @default(uuid())
+  pagePath String @unique @map("page_path") // '/', '/about', '/products' (همیشه با / شروع شود)
 
-  title       String?  @map("title")
-  description String?  @map("description")
-  keywords    String?  @map("keywords")
-  ogImage     String?  @map("og_image")
-  canonical   String?  @map("canonical")
-  noIndex     Boolean  @default(false) @map("no_index")
-  noFollow    Boolean  @default(false) @map("no_follow")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  // ── محتوای صفحه (فقط صفحات ثابت؛ برای بقیه null) ──
+  pageTitle    String? @map("page_title") // h1 نمایشی
+  content      String? @map("content") // Markdown، نه HTML
+  isPublished  Boolean @default(true) @map("is_published")
+  showInFooter Boolean @default(false) @map("show_in_footer")
+  sortOrder    Int     @default(0) @map("sort_order")
 
-  @@index([pagePath])
+  // ── سئو ──
+  title         String? @map("title") // <title>
+  description   String? @map("description")
+  keywords      String? @map("keywords")
+  ogTitle       String? @map("og_title")
+  ogDescription String? @map("og_description")
+  ogImage       String? @map("og_image")
+  canonical     String? @map("canonical")
+  jsonLd        Json?   @map("json_ld")
+  noIndex       Boolean @default(false) @map("no_index")
+  noFollow      Boolean @default(false) @map("no_follow")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([showInFooter, isPublished, sortOrder])
   @@map("seo_metadata")
 }
 
 model SiteSetting {
-  id    String @id @default(uuid())
-  key   String @unique
-  value String
-  type  String @default("string")
+  id        String   @id @default(uuid())
+  key       String   @unique // site.name, contact.phone, social.instagram
+  group     String   @default("general") // general | contact | social | footer | share
+  value     Json // رشته، عدد، boolean، آرایه، آبجکت
+  isPublic  Boolean  @default(true) @map("is_public") // false = هرگز به فرانت نمی‌رود
+  updatedAt DateTime @updatedAt @map("updated_at")
 
+  @@index([group, isPublic])
   @@map("site_settings")
-}
-
-model OtpCode {
-  id        String     @id @default(uuid())
-  contact   String
-  code      String
-  type      OtpType
-  purpose   OtpPurpose @default(auth)
-  used      Boolean    @default(false)
-  expiresAt DateTime   @map("expires_at")
-  createdAt DateTime   @default(now()) @map("created_at")
-
-  @@index([contact])
-  @@index([expiresAt])
-  @@index([contact, purpose, used, expiresAt])
-  @@map("otp_codes")
 }
 
 enum StatusDiscount {

@@ -9,6 +9,8 @@ import { CategorysTypes } from '@/services/category.service'
 import { categoryGradients } from './products/page'
 import { cn } from '@/lib/utils'
 import ProductCard from '@/components/product/ProductCard'
+import { SeoEntity } from '@/services/seo.service';
+import { Metadata } from 'next';
 
 type ProductsPayload = {
   products: ProductEntity[];
@@ -43,6 +45,17 @@ export const getFeatured = async () =>
 
 export const getCategorys = async () =>
   safeFetch<CategorysTypes[]>('categories/products?parentId=true');
+
+export const getSeo = async () =>
+  safeFetch<SeoEntity>('seo/path/home');
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getSeo()
+  return {
+    title: seo?.title ?? 'مارکتینو',
+    description:seo?.description
+  };
+}
 
 export default async function page() {
   const [lastProducts, featuredData, categoryData] =
@@ -121,7 +134,7 @@ export default async function page() {
               ))}
             </MotionWrapper>
             {/* Search Bar */}
-            <MotionWrapper preset='slideUpBlur' className="mt-6 sm:mt-8 flex items-center justify-center gap-2 sm:gap-4 md:gap-8 flex-wrap">
+            <MotionWrapper preset='slideUpBlur' classNameDiv='w-full' className="mt-6 sm:mt-8 flex w-full items-center justify-center gap-2 sm:gap-4 md:gap-8 flex-wrap">
               <SearchBar />
             </MotionWrapper>
             {/* CTA Buttons */}
@@ -138,10 +151,10 @@ export default async function page() {
           </div>
 
           {/* Quick Action Cards */}
-          <MotionWrapper preset='slideUpBlur' className="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
+          <MotionWrapper preset='slideUpBlur' className="mt-14 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
             {hpBanners.heroCtas.map((card: any, i: number) => (
               <Link key={i} href={card.link}
-                className="group flex items-center gap-4 p-4 rounded-2xl bg-card border border-border/40 hover:border-indigo-200 dark:hover:border-indigo-800 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
+                className="group shadow flex bg-card items-center gap-4 p-4 rounded-2xl border border-border/40 hover:border-indigo-200 dark:hover:border-indigo-800 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300">
                 <div className={`w-11 h-11 rounded-xl ${card.bg} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
                   <card.icon className={`w-5 h-5 ${card.text}`} />
                 </div>
@@ -155,17 +168,18 @@ export default async function page() {
         </div>
       </section>
       {/* ───────── CATEGORIES ───────── */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-        <SectionHeader
-          badge="دسته‌بندی‌ها"
-          title="از کجا شروع می‌کنی؟"
-          subtitle="دسته‌بندی محبوب را انتخاب کن و مستقیم به نتایج مرتبط برو."
-          href="/search"
-          hrefLabel="همه دسته‌ها"
-          badgeIcon={Package}
-          accent="cyan"
-        />
-        {categories.length ? (
+      {categories.length ? (
+
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+          <SectionHeader
+            badge="دسته‌بندی‌ها"
+            title="از کجا شروع می‌کنی؟"
+            subtitle="دسته‌بندی محبوب را انتخاب کن و مستقیم به نتایج مرتبط برو."
+            href="/search"
+            hrefLabel="همه دسته‌ها"
+            badgeIcon={Package}
+            accent="cyan"
+          />
           <MotionWrapper
             preset="slideUpBlur"
             staggerChildren={0.08}
@@ -195,8 +209,8 @@ export default async function page() {
               </Link>
             ))}
           </MotionWrapper>
-        ) : null}
-      </section>
+        </section>
+      ) : null}
 
       {/* ───────── FEATURED (violet theme) ───────── */}
       {featuredProducts.length ? (
@@ -225,6 +239,40 @@ export default async function page() {
               className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
             >
               {featuredProducts.map((item) => (
+                <ProductCard product={item} key={item.id} />
+              ))}
+            </MotionWrapper>
+          </div>
+        </section>
+      ) : null}
+
+      {/* ───────── BESTSELLERS / LATEST (amber theme) ───────── */}
+      {latestProducts.length ? (
+        <section
+          id="new"
+          className="relative border-y border-cyan-500/15 bg-linear-to-b from-cyan-500/6 via-muted/10 to-cyan-500/5"
+        >
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <div className="absolute -top-20 right-10 w-64 h-64 rounded-full bg-cyan-400/10 blur-3xl" />
+            <div className="absolute -bottom-16 left-8 w-48 h-48 rounded-full bg-cyan-400/10 blur-3xl" />
+          </div>
+          <div className='relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14'>
+            <SectionHeader
+              badge="تازه‌ها و پرفروش‌ها"
+              title="چیزی که همه می‌خرند"
+              subtitle="بر اساس فروش واقعی و تازه‌ترین موجودی بازارچه."
+              href="/search"
+              hrefLabel="نمایش کامل"
+              badgeIcon={Flame}
+              accent="cyan"
+            />
+            <MotionWrapper
+              preset="slideUpBlur"
+              staggerChildren={0.1}
+              triggerOnScroll
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
+            >
+              {latestProducts.map((item) => (
                 <ProductCard product={item} key={item.id} />
               ))}
             </MotionWrapper>
@@ -304,39 +352,6 @@ export default async function page() {
         </MotionWrapper>
       </section>
 
-      {/* ───────── BESTSELLERS / LATEST (amber theme) ───────── */}
-      {latestProducts.length ? (
-        <section
-          id="new"
-          className="relative border-y border-cyan-500/15 bg-linear-to-b from-cyan-500/6 via-muted/10 to-cyan-500/5"
-        >
-          <div className="absolute inset-0 pointer-events-none overflow-hidden">
-            <div className="absolute -top-20 right-10 w-64 h-64 rounded-full bg-cyan-400/10 blur-3xl" />
-            <div className="absolute -bottom-16 left-8 w-48 h-48 rounded-full bg-cyan-400/10 blur-3xl" />
-          </div>
-          <div className='relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14'>
-            <SectionHeader
-              badge="تازه‌ها و پرفروش‌ها"
-              title="چیزی که همه می‌خرند"
-              subtitle="بر اساس فروش واقعی و تازه‌ترین موجودی بازارچه."
-              href="/search"
-              hrefLabel="نمایش کامل"
-              badgeIcon={Flame}
-              accent="cyan"
-            />
-            <MotionWrapper
-              preset="slideUpBlur"
-              staggerChildren={0.1}
-              triggerOnScroll
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
-            >
-              {latestProducts.map((item) => (
-                <ProductCard product={item} key={item.id} />
-              ))}
-            </MotionWrapper>
-          </div>
-        </section>
-      ) : null}
     </>
   )
 }

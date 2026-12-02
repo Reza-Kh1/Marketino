@@ -5,8 +5,6 @@ import {
   Body,
   Delete,
   Param,
-  HttpCode,
-  HttpStatus,
   Put,
   UseGuards,
   Query,
@@ -24,12 +22,11 @@ import {
   UpdateSeoDto,
 } from './dto/seo.dto';
 
-@ApiTags('SEO')
+@ApiTags('Seo')
 @Controller('seo')
 export class SeoController {
-  constructor(private readonly seoService: SeoService) {}
+  constructor(private readonly seoService: SeoService) { }
 
-  // ─── ادمین ─────────────────────────────────────────────
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'superAdmin')
@@ -46,14 +43,14 @@ export class SeoController {
     return this.seoService.create(body);
   }
 
-  // ─── Public ────────────────────────────────────────────
-  @Patch('by-path')
+  // ─── Public ───
+  @Get('path/:path')
   @ApiOperation({ summary: 'گرفتن سئو بر اساس مسیر (Public)' })
-  async findByPath(@Body() body: GetSeoDto) {
-    return this.seoService.get(body);
+  async findByPath(@Param('path') path: string) {
+    return this.seoService.get(path);
   }
 
-  // ─── ادمین ─────────────────────────────────────────────
+  // ─── ادمین ───
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'superAdmin')

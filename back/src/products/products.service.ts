@@ -482,13 +482,6 @@ export class ProductsService {
   }
 
   /**
-   * افزایش تعداد بازدید محصول
-   */
-  async incrementViewCount(id: string) {
-    return this.prisma.product.update({ where: { id }, data: { viewCount: { increment: 1 } } });
-  }
-
-  /**
    * دریافت محصولات مرتبط (هم‌دسته)
    */
   async getRelated(productId: string, limit: number = 6) {

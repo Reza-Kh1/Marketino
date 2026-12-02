@@ -35,6 +35,7 @@ export default function ImgTag({
   const [error, setError] = useState<string | StaticImageData | null>(null)
   const classImage = cn(className || "rounded-md shadow-md w-full h-auto table mx-auto object-fill", classPlus)
   const url = customSrc || process.env.NEXT_PUBLIC_MEDIA_DOMAIN + src
+  
   return (
     <figure className={figureClass || "w-full relative"}>
       {src ?

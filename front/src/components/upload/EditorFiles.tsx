@@ -42,7 +42,7 @@ export default function EditorFiles({ editingFile, setEditingFile, handleSaveFil
                 onPointerDownOutside={(e) => e.preventDefault()}
                 onInteractOutside={(e) => e.preventDefault()}
                 onEscapeKeyDown={() => setEditingFile(null)}
-                className="max-w-[60vw]! w-[60vw] h-[80vh] max-h-[80vh] p-4 bg-zinc-900 border-zinc-800 overflow-hidden text-white z-50"
+                className="max-w-[60vw]! w-[60vw] h-[80vh] max-h-[80vh] p-4 bg-accent-foreground border-zinc-800 overflow-hidden text-white z-50"
             >
                 <DialogHeader>
                     <div className='w-1/2 flex flex-col gap-3'>

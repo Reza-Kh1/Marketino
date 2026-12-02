@@ -254,12 +254,6 @@ export class AdminController {
   // ⚙️ SETTINGS
   // ==========================================
 
-  @Get('settings')
-  @ApiOperation({ summary: 'تنظیمات سایت' })
-  async getSettings() {
-    return this.adminService.getSiteSettings();
-  }
-
   @Put('settings')
   @ApiOperation({ summary: 'به‌روزرسانی تنظیمات سایت' })
   async updateSettings(@Body() settings: Record<string, string>) {

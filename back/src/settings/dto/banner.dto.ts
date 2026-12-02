@@ -3,6 +3,7 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { ToBoolean } from '@/store/dto/store.dto';
 import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
 import { BannerPosition } from '@prisma/client';
+import { Transform } from 'class-transformer';
 
 export class CreateBannerDto {
     @ApiProperty({ example: 'ارسال با پست' })
@@ -97,13 +98,23 @@ export class SearchBannerDto extends DefaultQueryDto {
 }
 
 export class GetBannerDto {
-    @ApiProperty({
-        example: ['HOME', 'MOBILE'],
-        description: 'موقعیت‌های نمایش بنر',
-        enum: BannerPosition,
-        isArray: true,
-    })
-    @IsArray()
-    @IsEnum(BannerPosition, { each: true })
-    positions!: BannerPosition[];
+  @ApiPropertyOptional({
+    enum: BannerPosition,
+    isArray: true,
+    description: 'موقعیت‌های بنر (می‌تونی چندتا انتخاب کنی)',
+    example: [BannerPosition.HOME, BannerPosition.PRODUCT],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsEnum(BannerPosition, { each: true })
+  @Transform(({ value }) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      // پشتیبانی از ?positions=HOME&positions=PRODUCT
+      // و ?positions=HOME,PRODUCT
+      return value.split(',').map((v) => v.trim()).filter(Boolean);
+    }
+    return [];
+  })
+  positions?: BannerPosition[];
 }

@@ -17,7 +17,9 @@ import {
   Building2,
   Wallet,
   ArrowLeftRight,
-  PackageSearch
+  PackageSearch,
+  SearchCheck,
+  LayoutTemplate
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { cn } from '@/lib/utils';
@@ -32,7 +34,6 @@ const FULL_MENU = [
   { href: '/admin/orders', label: 'سفارش فروشنده', icon: PackageSearch, permission: 'orders-store' },
   { href: '/admin/carts', label: 'سبد خرید', icon: ShoppingCart, permission: 'carts' },
   { href: '/admin/discounts', label: 'تخفیف‌ها', icon: Tag, permission: 'discounts' },
-  { href: '/admin/banners', label: 'بنرها', icon: Image, permission: 'banners' },
   { href: '/admin/products', label: 'محصولات', icon: Package, permission: 'products' },
   { href: '/admin/variant', label: 'تنوع محصول (Variant)', icon: GitCompare, permission: 'variant' },
   { href: '/admin/reviews', label: 'نظرات محصولات', icon: Star, permission: 'reviews-product' },
@@ -47,15 +48,45 @@ const FULL_MENU = [
   { href: '/admin/colors', label: 'رنگ ها', icon: Paintbrush, permission: 'colors' },
   { href: '/admin/brand', label: 'برند', icon: Ribbon, permission: 'brand' },
   { href: '/admin/province', label: 'شهر و استان', icon: Building2, permission: 'city' },
+  { href: '/admin/banners', label: 'بنرها', icon: Image, permission: 'banners' },
+  { href: '/admin/seo', label: 'سئو صفحات', icon: SearchCheck, permission: 'seo' },
+  { href: '/admin/pages', label: 'اطلاعات صفحات', icon: LayoutTemplate, permission: 'pages' },
   { href: '/admin/notifications', label: 'اعلان‌ها', icon: Bell, permission: 'notifications' },
   { href: '/admin/settings', label: 'تنظیمات', icon: Settings, permission: 'settings' },
 ];
+
+export const dataPermissions = [
+  { name: 'داشبورد', id: 'dashboard' },
+  { name: 'تسویه حساب', id: 'checkouts' },
+  { name: 'سفارشات فروشنده', id: 'orders-store' },
+  { name: 'سبد خرید', id: 'carts' },
+  { name: 'تخفیف ها', id: 'discounts' },
+  { name: 'محصولات', id: 'products' },
+  { name: 'وریانت', id: 'variant' },
+  { name: 'نظرات محصولات', id: 'reviews-product' },
+  { name: 'نظرات فروشنده', id: 'reviews-store' },
+  { name: 'پرسش و پاسخ', id: 'qna' },
+  { name: 'کاربران', id: 'users' },
+  { name: 'فروشندگان', id: 'stores' },
+  { name: 'دسته بندی', id: 'categories' },
+  { name: 'تیکت', id: 'tickets' },
+  { name: 'گزارشات', id: 'reports' },
+  { name: 'رسانه', id: 'media' },
+  { name: 'رنگ', id: 'colors' },
+  { name: 'برند', id: 'brand' },
+  { name: 'شهر و استان', id: 'city' },
+  { name: 'بنر ها', id: 'banners' },
+  { name: 'سئو صفحات', id: 'seo' },
+  { name: 'اطلاعات صفحات', id: 'pages' },
+  { name: 'اعلان ها', id: 'notifications' },
+  { name: 'تنظیمات', id: 'settings' },
+]
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading, permissions, user, isAdmin } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  
+
   const filteredMenu = FULL_MENU.filter(item => {
     if (user?.role === 'superAdmin') return true
     if (item.permission === null) return false;

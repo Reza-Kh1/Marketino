@@ -2,7 +2,7 @@
  * ProductsController - کنترلر محصولات
  * مدیریت محصولات شامل لیست، جزئیات، ایجاد، ویرایش و مدیریت وضعیت
  */
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Patch } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Patch, HttpCode, HttpStatus, ParseUUIDPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { CreateProductDto, UpdateProductDto, ProductFilterDto } from './dto/product.dto';
@@ -11,10 +11,15 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { ProductSearchDto } from '@/admin/dto/product.search.dto';
+import { ClientFingerprint } from '@/common/decorators/client-fingerprint.decorator';
+import { CountersService } from '@/counters/counters.service';
 @ApiTags('Products')
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) { }
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly counters: CountersService,
+  ) { }
 
   /**
    * دریافت لیست محصولات با فیلتر و صفحه‌بندی - عمومی
@@ -61,11 +66,16 @@ export class ProductsController {
   @Get(':slug')
   @ApiOperation({ summary: 'جزئیات محصول' })
   async findOneOrBySlug(@Param('slug') slug: string) {
-    const product = await this.productsService.findBySlug(slug);
-    this.productsService.incrementViewCount(product.id);
-    return product;
+    return this.productsService.findBySlug(slug);
   }
 
+  @Public()
+  @Post('view/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'ثبت بازدید محصول (Public)' })
+  trackView(@Param('id', ParseUUIDPipe) id: string, @ClientFingerprint() fp: string | null): void {
+    void this.counters.trackProductView(id, fp);
+  }
 
   /**
    * دریافت محصولات مرتبط - عمومی

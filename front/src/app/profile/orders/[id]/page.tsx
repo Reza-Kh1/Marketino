@@ -1,6 +1,6 @@
 'use client'
 
-import OrderDetailsPage from "@/app/[locale]/admin/checkouts/[id]/OrderDetailsPage";
+import OrderDetailsPage from "@/app/admin/checkouts/[id]/OrderDetailsPage";
 import { useOrder } from "@/hooks/order.hook";
 import { useParams } from "next/navigation";
 

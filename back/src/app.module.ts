@@ -36,6 +36,7 @@ import { ShippingModule } from './shipping/shipping.module';
 import { ProvinceModule } from './province/province.module';
 import { BankAccountModule } from './bankAccount/bank_account.module';
 import { SettlementQueueModule } from './queues/settlement/settlement-queue.module';
+import { CountersModule } from './counters/counters.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { SettlementQueueModule } from './queues/settlement/settlement-queue.modu
     DiscountQueueModule,
     SettlementQueueModule,
     PrismaModule,
+    CountersModule,
     EmailModule,
     AuthModule,
     UsersModule,

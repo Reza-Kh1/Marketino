@@ -8,6 +8,7 @@ import persian_fa from 'react-date-object/locales/persian_fa'
 import TimePicker from 'react-multi-date-picker/plugins/time_picker'
 import 'react-multi-date-picker/styles/colors/purple.css' // تم رنگی بنفش
 import { cn } from '@/lib/utils'
+import { X } from 'lucide-react'
 
 type JalaliPickerProps<T extends FieldValues> = {
   name: Path<T>
@@ -51,7 +52,7 @@ export default function FormDatePicker<T extends FieldValues>({
                     onChange(null)
                     return
                   }
-                  onChange(date.toDate().toISOString())                  
+                  onChange(date.toDate().toISOString())
                 }}
                 calendar={persian}
                 locale={persian_fa}
@@ -75,10 +76,10 @@ export default function FormDatePicker<T extends FieldValues>({
               {value && !disabled && (
                 <button
                   type="button"
-                  onClick={() => onChange(null)}
+                  onClick={() => onChange(undefined)}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-red-400"
                 >
-                  ✕
+                  <X className='w-3.5 h-3.5' />
                 </button>
               )}
             </div>

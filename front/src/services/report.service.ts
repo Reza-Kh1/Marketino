@@ -35,6 +35,7 @@ export type CreateReportDTO = {
     title: string;
     orderCode?: string | null;
     trackingCode?: string | null;
+    images?: string[]
     status?: "PENDING" | "RESOLVED" | "CLOSED";
 };
 
@@ -74,7 +75,7 @@ export const reportService = {
         return apiClient.get<ReportsStats>(`${BASE_URL}/admin/stats`);
     },
 
-    delete: (id:string) => {
+    delete: (id: string) => {
         return apiClient.delete<ReportType>(`${BASE_URL}/${id}`);
     },
 };

@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { UploadCloud, Image as ImageIcon, CheckCircle2, Pencil, X, Upload, Puzzle, Copy, Video, Music, FileText, Trash2 } from "lucide-react";
+import { UploadCloud, Image as ImageIcon, CheckCircle2, Pencil, X, Upload, Puzzle, Copy, Video, Music, FileText, Trash2, LucideTriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import EditorImage from "./EditorImage";
 import { toast } from "sonner";
@@ -14,6 +14,8 @@ import TooltipCustom from "../TooltipCustom";
 import ImgTag from "../ImgTag";
 import DialogDelete from "../DialogDelete";
 import { useDeleteMedia } from "@/hooks/media.hook";
+import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
 
 export interface FileProgress {
     id: string;
@@ -46,6 +48,7 @@ type UploadMediaType = {
 
 export default function UploadMedia({ type, limit = 1, setUrlMedias, title, helperText, boxUploader = false, valueEdit, isEdit = true }: UploadMediaType) {
     const [files, setFiles] = useState<FileProgress[]>([]);
+    const { isAdmin } = useAuth()
     const [isDragActive, setIsDragActive] = useState(false);
     const [editingFile, setEditingFile] = useState<FileProgress | null>(null);
     const [typeFile, setTypeFile] = useState<'image' | 'files' | null>(null);
@@ -92,11 +95,9 @@ export default function UploadMedia({ type, limit = 1, setUrlMedias, title, help
     };
 
     const handleEmergencyDelete = (e: React.MouseEvent, id?: string) => {
-        if (e.shiftKey) {
-            const confirmDelete = window.confirm("⚠️ هشدار اضطراری: آیا از حذف این رسانه به صورت لوکال مطمئن هستید؟");
-            if (confirmDelete && id) {
-                removeFile(id)
-            }
+        const confirmDelete = window.confirm("⚠️ هشدار اضطراری: آیا از حذف این رسانه به صورت لوکال مطمئن هستید؟ با این عمل این رسانه از دیتابیس حذف نمیشود");
+        if (confirmDelete && id) {
+            removeFile(id)
         }
     };
 
@@ -461,9 +462,22 @@ export default function UploadMedia({ type, limit = 1, setUrlMedias, title, help
                                     </div>
                                 </div>
                             ) :
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar shrink-0 max-w-[50%]">
                                     {item.status === 'completed' ?
                                         <>
+                                            {isAdmin && (
+                                                <TooltipCustom placeHolder="حذف فایل به صورت لوکال">
+                                                    <Button
+                                                        type="button"
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-7 w-7 shrink-0 text-red-400 cursor-pointer"
+                                                        onClick={(e) => handleEmergencyDelete(e, item.key)}
+                                                    >
+                                                        <LucideTriangleAlert className="w-3.5 h-3.5" />
+                                                    </Button>
+                                                </TooltipCustom>
+                                            )}
                                             <TooltipCustom placeHolder="کپی لینک فایل">
                                                 <Copy onClick={async () => {
                                                     if (item?.key) {
@@ -472,75 +486,72 @@ export default function UploadMedia({ type, limit = 1, setUrlMedias, title, help
                                                     } else {
                                                         toast.error('لینک مورد نظر یافت نشد')
                                                     }
-                                                }} className="w-4.5 h-4.5 text-blue cursor-pointer transition-all hover:text-slate-700" />
+                                                }} className="w-4.5 h-4.5 shrink-0 text-blue cursor-pointer transition-all hover:text-slate-700" />
                                             </TooltipCustom>
                                             <TooltipCustom placeHolder="با موفقیت آپلود شد">
-                                                <CheckCircle2 className="w-4.5 h-4.5 hover:text-emerald-700 transition-all text-emerald-400" />
+                                                <CheckCircle2 className="w-4.5 h-4.5 shrink-0 hover:text-emerald-700 transition-all text-emerald-400" />
                                             </TooltipCustom>
                                             <TooltipCustom placeHolder={'حذف از دیتابیس'}>
-                                                <Trash2 onClick={() => setDeleteModal({ key: item.key || '', open: true, fileId: item.id })} className="w-4.5 h-4.5 cursor-pointer transition-all hover:text-slate-700" />
+                                                <Trash2 onClick={() => setDeleteModal({ key: item.key || '', open: true, fileId: item.id })} className="w-4.5 h-4.5 shrink-0 cursor-pointer transition-all hover:text-slate-700" />
                                             </TooltipCustom>
                                         </>
                                         : <>
-                                            {isEdit && <>
-                                                <SelectCustom
-                                                    children={[
-                                                        { name: 'آواتار', id: 'AVATAR' },
-                                                        { name: 'پروژه', id: 'PROJECT' },
-                                                        { name: 'پست', id: 'POST' },
-                                                        { name: 'اسناد', id: 'ATTACHMENT' },
-                                                        { name: 'پیش نمایش ویدئو', id: 'THUMBNAIL' },
-                                                        { name: 'لوگو', id: 'WATERMARK' },
-                                                    ]}
-                                                    setValue={(selectedId: string) => {
-                                                        setFiles((prev) =>
-                                                            prev.map((f) => (f.id === item.id ? { ...f, useCase: selectedId } : f))
-                                                        );
-                                                    }}
-                                                    placeHolder="انتخاب نوع"
-                                                    value={item.useCase || "ATTACHMENT"}
-                                                />
-                                                <Button type="button" size="icon" variant="ghost" className="h-7 w-7 cursor-pointer text-zinc-400 hover:text-orange-300" onClick={() => { setEditingFile(item), setTypeFile(item.type === 'image' ? 'image' : 'files') }}>
-                                                    <Pencil className="w-3.5 h-3.5" />
-                                                </Button>
-                                            </>}
+                                            {isEdit && (
+                                                <div className="flex items-center gap-2 shrink-0">
+                                                    <div className="w-28 sm:w-32"> {/* عرض ثابت برای Select */}
+                                                        <SelectCustom
+                                                            children={[
+                                                                { name: 'آواتار', id: 'AVATAR' },
+                                                                { name: 'پروژه', id: 'PROJECT' },
+                                                                { name: 'پست', id: 'POST' },
+                                                                { name: 'اسناد', id: 'ATTACHMENT' },
+                                                                { name: 'پیش نمایش ویدئو', id: 'THUMBNAIL' },
+                                                                { name: 'لوگو', id: 'WATERMARK' },
+                                                            ]}
+                                                            setValue={(selectedId: string) => {
+                                                                setFiles((prev) =>
+                                                                    prev.map((f) => (f.id === item.id ? { ...f, useCase: selectedId } : f))
+                                                                );
+                                                            }}
+                                                            placeHolder="نوع"
+                                                            value={item.useCase || "ATTACHMENT"}
+                                                        />
+                                                    </div>
+                                                    <Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0 cursor-pointer text-zinc-400 hover:text-orange-300" onClick={() => { setEditingFile(item), setTypeFile(item.type === 'image' ? 'image' : 'files') }}>
+                                                        <Pencil className="w-3.5 h-3.5" />
+                                                    </Button>
+                                                </div>
+                                            )}
                                             <Button
                                                 type="button"
                                                 size="icon"
                                                 variant="ghost"
-                                                className="h-7 w-7 text-zinc-500 hover:text-red-400 cursor-pointer"
+                                                className="h-7 w-7 shrink-0 text-zinc-500 hover:text-red-400 cursor-pointer"
                                                 onClick={() => setFiles((prev) => prev.filter((f) => f.id !== item.id))}
                                             >
                                                 <X className="w-3.5 h-3.5" />
                                             </Button>
-                                            {!checkLimit &&
+                                            {!checkLimit && (
                                                 <Button
                                                     type="button"
                                                     size="icon"
                                                     variant="ghost"
-                                                    className="h-7 w-7 text-zinc-500 hover:text-blue-500 cursor-pointer"
+                                                    className="h-7 w-7 shrink-0 text-zinc-500 hover:text-blue-500 cursor-pointer"
                                                     onClick={() => uploadHandler(item.id)}
                                                 >
                                                     <Upload className="w-4 h-4" />
                                                 </Button>
-                                            }
-                                        </>}
+                                            )}
+                                        </>
+                                    }
                                 </div>
                             }
-                            <button
-                                type="button"
-                                onClick={(e) => handleEmergencyDelete(e, item.key)}
-                                className="absolute bottom-0 right-0 w-6 h-6 z-50 bg-rose-600/10 opacity-0 active:opacity-100 transition-opacity cursor-default"
-                                title=""
-                            >
-                                <span className="sr-only">Panic Button</span>
-                            </button>
                         </motion.div>
                     ))}
                 </AnimatePresence>
             </div>
             {boxUploader &&
-                <div className="mt-5 space-y-2.5 grid grid-cols-4 gap-5">
+                <div className={cn('mt-5 space-y-2.5 grid gap-5', limit === 1 ? 'grid-cols-1' : ' grid-cols-4')}>
                     <AnimatePresence>
                         {files.filter((file) => file.status === "completed").map((item) => (
                             <motion.div
@@ -550,7 +561,7 @@ export default function UploadMedia({ type, limit = 1, setUrlMedias, title, help
                                 exit={{ opacity: 0 }}
                             >
                                 <div className="relative">
-                                    <ImgTag alt={item.id} width={300} height={300} classPlus=" w-full h-40" src={item.key} />
+                                    <ImgTag alt={item.id} width={300} height={300} classPlus=" w-full h-40 object-cover" src={item.key} />
                                     <button type="button" onClick={() => setDeleteModal({ key: item.key || '', open: true, fileId: item.id })} className="w-8 h-8 p-3 bg-amber-50/70 flex justify-center items-center dark:bg-black/50 absolute top-1 right-1 bg-bg-admin-dark/80 rounded-full cursor-pointer hover:bg-bg-admin-dark transition-all">
                                         <TooltipCustom placeHolder={'حذف از دیتابیس'}>
                                             <Trash2 className="w-5 h-5" />

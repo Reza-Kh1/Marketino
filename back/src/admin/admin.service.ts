@@ -1113,18 +1113,6 @@ export class AdminService {
    * ⚙️ SITE SETTINGS
    * ============================================================ */
 
-  async getSiteSettings() {
-    const settings = await this.prisma.siteSetting.findMany();
-    const result: Record<string, any> = {};
-    settings.forEach(s => {
-      if (s.type === 'number') result[s.key] = Number(s.value);
-      else if (s.type === 'boolean') result[s.key] = s.value === 'true';
-      else if (s.type === 'json') result[s.key] = JSON.parse(s.value);
-      else result[s.key] = s.value;
-    });
-    return result;
-  }
-
   async updateSiteSettings(settings: Record<string, string>) {
     for (const [key, value] of Object.entries(settings)) {
       await this.prisma.siteSetting.upsert({

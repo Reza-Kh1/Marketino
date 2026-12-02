@@ -18,8 +18,8 @@ export class AppController {
    */
   @Get()
   @ApiOperation({ summary: 'صفحه اصلی', description: 'محصولات ویژه، دسته‌بندی‌ها و بنرهای صفحه اصلی' })
-  async homePage(@Query('lang') lang: string) {
-    return this.appService.getHomePageData(lang);
+  async homePage() {
+    return this.appService.getHomePageData();
   }
 
   /**

@@ -147,7 +147,7 @@ export default function QuickViewDialog({ product }: { product: ProductEntity })
                   <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">قیمت نهایی:</span>
                   <div className="flex flex-col items-end">
                     {hasDiscount && (
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500 line-through font-medium">
+                      <span className="text-[11px] text-slate-400 dark:text-slate-200 line-through font-medium">
                         {originalPrice.toLocaleString('fa-IR')}
                       </span>
                     )}
@@ -159,12 +159,18 @@ export default function QuickViewDialog({ product }: { product: ProductEntity })
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
+                <div className="flex justify-between sm:flex-row items-center gap-2 sm:gap-3">
                   <CustomButton
                     name='مشاهده محصول'
                     link={`/products/${product.slug}`}
                     color='blueRadinat'
                     iconEnd={<ShoppingBag className="w-4 h-4" />}
+                  />
+                  <CustomButton
+                    name='بستن'
+                    onClick={() => setOpen(false)}
+                    color='blueLow'
+                    iconEnd={<X className="w-4 h-4" />}
                   />
                 </div>
               </div>

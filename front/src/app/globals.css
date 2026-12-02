@@ -203,10 +203,6 @@
   ::-webkit-scrollbar-thumb {
     @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/30;
   }
-
-  ::selection {
-    @apply bg-primary/20 text-foreground;
-  }
 }
 
 /* ================================================================
@@ -1007,4 +1003,14 @@
 
 .dark .rmdp-time-picker div .rmdp-arrow-container .rmdp-arrow {
   border-color: rgb(13, 41, 224);
+}
+
+::selection {
+  background-color: rgba(0, 0, 0, 0.818) !important;
+  color: #dfe2e3 !important;
+}
+
+.dark ::selection {
+  background-color: rgba(124, 127, 130, 0.874) !important;
+  color: #000000 !important;
 }

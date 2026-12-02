@@ -1,0 +1,85 @@
+'use client';
+import { useFieldArray } from 'react-hook-form';
+import { PageSettingsForm } from '@/components/admin/pageSettingsForm';
+import { pageContactSchema } from '@/schemas/setting.schema';
+import InputForm from '@/components/inputs/InputForm';
+import IconPicker from '@/components/admin/IconPicker';
+import { Plus, Trash2 } from 'lucide-react';
+import SelectCustom from '@/components/inputs/SelectCustom';
+
+export default function AdminContactPage() {
+  return (
+    <PageSettingsForm
+      settingKey="page.contact"
+      title="تماس با ما"
+      schema={pageContactSchema}
+      defaultValues={{
+        title: 'تماس با ما',
+        description: '',
+        info: [],
+        key: 'page.contact',
+        group: 'pages',
+        isPublic: true
+      }}
+    >
+      {(methods) => <ContactFields {...methods} />}
+    </PageSettingsForm>
+  );
+}
+
+// ✅ watch و setValue رو هم دریافت می‌کنیم
+function ContactFields({ register, control, watch, setValue }: any) {
+  const infoArr = useFieldArray({ control, name: 'info' });
+
+  return (
+    <>
+      <SelectCustom
+        placeHolder='نمایش در سایت'
+        label="نمایش در سایت"
+        value={String(watch('isPublic'))}
+        setValue={(e) => setValue('isPublic', e === 'true')}
+        children={[
+          { id: 'true', name: 'نمایش داده شود' },
+          { id: 'false', name: 'مخفی باشد' },
+        ]}
+      />
+      <InputForm label="عنوان صفحه" name="title" register={register} />
+      <InputForm label="توضیحات" name="description" type="textarea" register={register} />
+      <div className="space-y-3 pt-4 border-t">
+        <div className="flex justify-between items-center">
+          <h4 className="font-bold text-sm">اطلاعات تماس</h4>
+          <button
+            type="button"
+            onClick={() => infoArr.append({ title: '', value: '', sub: '', icon: 'Phone' })}
+            className="text-xs text-primary flex items-center gap-1"
+          >
+            <Plus className="w-3 h-3" /> افزودن
+          </button>
+        </div>
+        {infoArr.fields.map((_, i) => (
+          <div key={i} className="bg-muted/50 rounded-xl p-4 space-y-3 relative">
+            <button
+              type="button"
+              onClick={() => infoArr.remove(i)}
+              className="absolute top-2 left-2 text-red-500"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+            <InputForm label={`عنوان ${i + 1}`} name={`info.${i}.title`} register={register} />
+            <InputForm label={`مقدار ${i + 1}`} name={`info.${i}.value`} register={register} />
+            <InputForm label={`زیرنویس ${i + 1}`} name={`info.${i}.sub`} register={register} />
+
+            {/* ✅ Icon Picker */}
+            <IconPicker
+              label={`آیکون ${i + 1}`}
+              value={watch(`info.${i}.icon`)}
+              onChange={(iconName) =>
+                setValue(`info.${i}.icon`, iconName, { shouldValidate: true })
+              }
+            />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

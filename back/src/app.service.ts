@@ -13,9 +13,7 @@ export class AppService {
    * دریافت داده‌های صفحه اصلی
    * شامل محصولات ویژه، آخرین محصولات، بنرهای فعال و دسته‌بندی‌ها
    */
-  async getHomePageData(lang: string = 'fa') {
-    const isEn = lang === 'en';
-
+  async getHomePageData() {
     // دریافت همزمان تمام داده‌های مورد نیاز صفحه اصلی
     const [featuredProducts, latestProducts, banners, categories, siteSettings] = await Promise.all([
       // محصولات ویژه

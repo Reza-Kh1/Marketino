@@ -20,14 +20,13 @@ export default function ProductCard({ product, className }: ProductCardProps) {
   const hasDiscount = discountPercent > 0 && originalPrice > minPrice;
   const imageUrl = product.images?.[0]?.url;
   const isFeatured = Boolean(product.isFeatured) && product.isFeatured !== 'false' && product.isFeatured !== '0';
-
   return (
     <article
       className={cn(
         'group relative flex h-full w-full flex-col overflow-hidden rounded-2xl',
         'border border-border/70 bg-card text-card-foreground',
         'shadow-sm transition-all duration-300 ease-out',
-        'hover:-translate-y-1 hover:border-cyan-500/35 hover:shadow-lg hover:shadow-cyan-500/10',
+        'hover:-translate-y-0.5 hover:border-cyan-500/35 hover:shadow-lg hover:shadow-cyan-500/10',
         'dark:hover:border-cyan-400/30 dark:hover:shadow-cyan-500/5',
         className
       )}
@@ -36,14 +35,13 @@ export default function ProductCard({ product, className }: ProductCardProps) {
       {/* soft accent glow on hover only */}
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-px rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-linear-to-br from-cyan-500/10 via-transparent to-fuchsia-500/10"
-      />
-      <div className="relative aspect-4/3 w-full overflow-hidden bg-muted/40 dark:bg-muted/20">
+        className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-linear-to-br from-cyan-500/10 via-transparent to-fuchsia-500/10" />
+      <div className="relative aspect-4/3 w-full overflow-hidden isolate bg-card border-b border-border/60">
         {imageUrl ? (
           <ImgTag
             src={imageUrl}
             alt={product.images?.[0]?.alt || product.title}
-            className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+            className="block h-full w-full object-cover object-center transition-transform duration-300 ease-out"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-muted-foreground/60">
@@ -57,10 +55,7 @@ export default function ProductCard({ product, className }: ProductCardProps) {
         <OffBtn value={discountPercent} haveFeature={isFeatured} />
         <QuickViewDialog product={product} />
         {/* bottom fade */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-card/90 to-transparent"
-        />
+
       </div>
 
       {/* Body */}
@@ -112,7 +107,6 @@ export default function ProductCard({ product, className }: ProductCardProps) {
               </span>
             </div>
           </div>
-
           <div className="flex items-end justify-between gap-2">
             <div className="flex min-w-0 flex-col">
               {hasDiscount && (
@@ -127,8 +121,6 @@ export default function ProductCard({ product, className }: ProductCardProps) {
                 <span className="text-[9px] font-medium text-muted-foreground">تومان</span>
               </div>
             </div>
-
-
           </div>
         </div>
       </Link>

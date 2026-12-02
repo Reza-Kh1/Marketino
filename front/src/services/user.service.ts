@@ -7,6 +7,7 @@ export interface UserDto {
     lastName: string
     phone: string
     avatar: string
+    password?: string
 }
 
 export type UserRole = 'seller' | 'buyer' | 'admin' | 'superAdmin'

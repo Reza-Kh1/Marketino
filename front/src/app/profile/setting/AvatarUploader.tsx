@@ -123,61 +123,42 @@ export default function AvatarUploader({
     };
 
     return (
-        <div className="flex flex-col items-center justify-center p-6 bg-muted/30 rounded-2xl border border-border border-dashed">
+        <div className="flex flex-col items-center justify-center p-6 bg-violet-500/5 dark:bg-violet-500/10 rounded-2xl border border-violet-500/20 border-dashed">
             <div
-                className={cn(
-                    "relative rounded-full group",
-                    disabled && "opacity-60 pointer-events-none"
-                )}
+                className={cn('relative rounded-full group', disabled && 'opacity-60 pointer-events-none')}
                 style={{ width: size, height: size }}
             >
-                {/* تصویر یا پلیس هولدر */}
-                <div className="w-full h-full rounded-full overflow-hidden border-4 border-background bg-muted shadow-sm">
+                <div className="w-full h-full rounded-full overflow-hidden border-4 border-background bg-muted shadow-lg shadow-violet-500/10">
                     {preview ? (
-                        <ImgTag
-                            src={preview}
-                            alt="avatar"
-                            figureClass='h-full'
-                            // unoptimized={preview.startsWith('blob:')}
-                            classPlus="w-full h-full object-cover"
-                        />
+                        <ImgTag src={preview} alt="avatar" figureClass="h-full" classPlus="w-full h-full object-cover" />
                     ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary">
+                        <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-violet-500/20 to-indigo-500/20 text-violet-600 dark:text-violet-400">
                             <User className="w-1/2 h-1/2 opacity-50" />
                         </div>
                     )}
                 </div>
 
-                {/* لودینگ */}
                 {uploading && (
                     <div className="absolute inset-0 bg-background/60 backdrop-blur-sm rounded-full flex items-center justify-center z-10">
-                        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                        <Loader2 className="w-8 h-8 text-violet-500 animate-spin" />
                     </div>
                 )}
 
-                {/* دکمه مداد دقیقاً پایین چپ */}
                 {!uploading && (
                     <button
                         type="button"
                         onClick={() => inputRef.current?.click()}
-                        className="absolute bottom-0 left-0 z-20 w-9 h-9 bg-primary text-primary-foreground rounded-full flex items-center justify-center shadow-lg hover:bg-primary/90 transition-transform hover:scale-105 active:scale-95"
+                        className="absolute bottom-0 left-0 z-20 w-9 h-9 bg-linear-to-br from-violet-500 to-indigo-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-violet-500/30 hover:scale-105 active:scale-95 transition-transform"
                     >
                         <Pencil className="w-4 h-4" />
                     </button>
                 )}
             </div>
 
-            <input
-                ref={inputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleSelect}
-                disabled={disabled || uploading}
-            />
+            <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleSelect} disabled={disabled || uploading} />
 
             <div className="mt-4 text-center space-y-1">
-                <p className="text-sm font-medium">عکس پروفایل</p>
+                <p className="text-sm font-bold text-violet-600 dark:text-violet-400">عکس پروفایل</p>
                 <p className="text-xs text-muted-foreground">
                     JPG یا PNG • حداکثر {MAX_SIZE_MB} مگابایت
                 </p>
