@@ -5,17 +5,21 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   ShoppingCart, User, X, Package, Heart, Store, LogOut,
   LayoutDashboard, PlusCircle, ClipboardList, ChevronDown,
-  Settings, Search, Sparkles, Home, Headphones, Grid3X3,
+  Settings, Search, Sparkles, Home, Grid3X3,
   UserCircle, LogIn, Ticket,
 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
-import { ThemeToggle } from './ThemeToggle';
-import { useAuth } from '@/lib/auth-context';
-import { cn } from '@/lib/utils';
-import { useCart } from '@/hooks/cart.hook';
-import CategoryMenu from './CategoryMenu';
+import type { RefObject } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ThemeToggle } from './ThemeToggle';
+import CategoryMenu from './CategoryMenu';
+import { useAuth } from '@/lib/auth-context';
+import { useCart } from '@/hooks/cart.hook';
+import { cn } from '@/lib/utils';
 
+/* ═══════════════════════════════════════════════════════
+   Navbar اصلی
+   ═══════════════════════════════════════════════════════ */
 export default function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [userPopupOpen, setUserPopupOpen] = useState(false);
@@ -65,7 +69,7 @@ export default function Navbar() {
         <div className="absolute top-0 inset-x-0 h-px bg-linear-to-l from-transparent via-violet-500/40 to-transparent" />
 
         <div className="bg-background/80 backdrop-blur-xl border-b border-border/50">
-          {/* ─── Desktop Header ─── */}
+          {/* ═══════ Desktop Header ═══════ */}
           <div className="hidden lg:block max-w-7xl mx-auto px-4 h-16">
             <div className="flex items-center gap-3 h-full">
               <Link href="/" className="shrink-0 group flex items-center gap-2">
@@ -152,7 +156,6 @@ export default function Navbar() {
                   </Link>
                 )}
 
-                {/* User Menu Desktop */}
                 {isAuthenticated && user ? (
                   <div className="relative" ref={userMenuRef}>
                     <button
@@ -276,12 +279,9 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* ═══════════════════════════════════════════════════════
-              Mobile Header — سرچ راست + ThemeToggle چپ
-              ═══════════════════════════════════════════════════════ */}
+          {/* ═══════ Mobile Header ═══════ */}
           <div className="lg:hidden max-w-7xl mx-auto px-3 h-14">
             <div className="flex items-center gap-2 h-full">
-              {/* Search — سمت راست */}
               <form
                 onSubmit={(e) => { e.preventDefault(); handleSearch(searchValue); }}
                 className="flex-1 relative group"
@@ -304,7 +304,6 @@ export default function Navbar() {
                 )}
               </form>
 
-              {/* ThemeToggle — سمت چپ */}
               <div className="shrink-0">
                 <ThemeToggle />
               </div>
@@ -313,10 +312,8 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Spacer برای Bottom Bar */}
       <div className="h-20 lg:hidden" aria-hidden />
 
-      {/* Bottom Navigation Bar */}
       <MobileBottomNav
         cartCount={cartCount}
         isAuthenticated={isAuthenticated}
@@ -333,9 +330,7 @@ export default function Navbar() {
 }
 
 /* ═══════════════════════════════════════════════════════
-   Bottom Navigation Bar — بازطراحی کامل
-   چیدمان (از راست به چپ در RTL):
-   [پروفایل/ورود] [فروشگاه‌ها] [خانه *وسط*] [سبد خرید] [دسته‌بندی]
+   Bottom Navigation Bar
    ═══════════════════════════════════════════════════════ */
 function MobileBottomNav({
   cartCount,
@@ -352,303 +347,274 @@ function MobileBottomNav({
   isAuthenticated: boolean;
   userPopupOpen: boolean;
   setUserPopupOpen: (v: boolean) => void;
-  userPopupRef: React.RefObject<HTMLDivElement>;
+  userPopupRef: RefObject<HTMLDivElement | null>;
   user: any;
   isSeller: boolean;
   isAdmin: boolean;
   logout: () => void;
 }) {
   const pathname = usePathname();
+  const [activeRipple, setActiveRipple] = useState<string | null>(null);
 
-  /* آیتم‌ها به ترتیب RTL (اول = راست) */
-  const items = [
-    {
-      key: 'profile',
-      type: 'popup' as const,
-      icon: isAuthenticated ? UserCircle : LogIn,
-      label: isAuthenticated ? 'پروفایل' : 'ورود',
-    },
-    {
-      key: 'stores',
-      type: 'link' as const,
-      href: '/stores',
-      icon: Store,
-      label: 'فروشگاه',
-    },
-    {
-      key: 'home',
-      type: 'link' as const,
-      href: '/',
-      icon: Home,
-      label: 'خانه',
-      isCenter: true,
-    },
-    {
-      key: 'cart',
-      type: 'link' as const,
-      href: '/profile/cart',
-      icon: ShoppingCart,
-      label: 'سبد خرید',
-      badge: cartCount,
-    },
-    {
-      key: 'categories',
-      type: 'link' as const,
-      href: '/categories',
-      icon: Grid3X3,
-      label: 'دسته‌بندی',
-    },
-  ];
+  const handleTap = (key: string) => {
+    setActiveRipple(key);
+    setTimeout(() => setActiveRipple(null), 600);
+  };
 
   return (
-    <nav
-      className="lg:hidden fixed bottom-0 inset-x-0 z-50"
-      dir="rtl"
-      aria-label="ناوبری اصلی موبایل"
-    >
-      {/* گرادیانت محو بالای نوار */}
-      <div className="absolute -top-8 inset-x-0 h-8 bg-gradient-to-t from-background via-background/60 to-transparent pointer-events-none" />
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50" dir="rtl" aria-label="ناوبری موبایل">
+      {/* گرادیانت محو بالا */}
+      <div className="absolute -top-12 inset-x-0 h-12 bg-gradient-to-t from-background/90 via-background/40 to-transparent pointer-events-none" />
 
-      <div className="relative bg-background/90 backdrop-blur-2xl border-t border-border/60 shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.15)] dark:shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.5)]">
-        {/* خط گرادیانی بالای نوار */}
-        <div className="absolute top-0 inset-x-0 h-px bg-linear-to-l from-transparent via-violet-500/30 to-transparent" />
+      <div className="relative">
+        {/* هاله نئونی */}
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-20 bg-violet-500/20 blur-3xl rounded-full pointer-events-none" />
 
-        <div className="max-w-md mx-auto px-3 h-[68px] flex items-end justify-between relative">
-          {items.map((item) => {
-            /* ─── پروفایل با Popup ─── */
-            if (item.type === 'popup') {
-              return (
-                <div key={item.key} className="relative flex-1 flex justify-center" ref={userPopupRef}>
-                  <BottomItem
-                    icon={item.icon}
-                    label={item.label}
-                    active={pathname.startsWith('/profile') || pathname.startsWith('/login')}
-                    onClick={() => setUserPopupOpen(!userPopupOpen)}
-                  />
+        <div className="relative bg-background/85 backdrop-blur-2xl border-t border-white/10 dark:border-white/5">
+          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-l from-transparent via-violet-500/60 to-transparent" />
 
-                  {/* Popup حساب کاربری */}
-                  <AnimatePresence>
-                    {userPopupOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute bottom-full mb-4 right-1/2 translate-x-1/2 w-64 bg-card/98 backdrop-blur-2xl border border-border rounded-2xl shadow-2xl shadow-black/25 overflow-hidden z-50"
-                      >
-                        {/* فلش پایین */}
-                        <span className="absolute -bottom-2 right-1/2 translate-x-1/2 w-4 h-4 bg-card/98 border-r border-b border-border rotate-45" />
+          {/* دکمه شناور مرکزی */}
+          <div className="absolute left-1/2 -translate-x-1/2 -top-7 z-10">
+            <CenterHomeButton href="/" active={pathname === '/'} onTap={() => handleTap('home')} />
+          </div>
 
-                        {isAuthenticated && user ? (
-                          <>
-                            <div className="p-3 border-b border-border bg-linear-to-l from-violet-500/10 via-transparent to-transparent">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-10 h-10 rounded-full bg-linear-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
-                                  {(user.firstName || user.username || '?')[0].toUpperCase()}
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="font-bold text-sm truncate">{user.firstName} {user.lastName}</div>
-                                  <div className="text-[11px] text-muted-foreground truncate">{user.email}</div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="p-1.5">
-                              {[
-                                { href: '/profile', icon: User, label: 'پروفایل من' },
-                                { href: '/profile/orders', icon: Package, label: 'سفارشات' },
-                                { href: '/tickets', icon: Ticket, label: 'پشتیبانی' },
-                              ].map((it) => (
-                                <Link
-                                  key={it.href}
-                                  href={it.href}
-                                  onClick={() => setUserPopupOpen(false)}
-                                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 text-sm transition-colors"
-                                >
-                                  <it.icon className="w-4 h-4 text-muted-foreground" />
-                                  {it.label}
-                                </Link>
-                              ))}
-                            </div>
-
-                            {isSeller && (
-                              <div className="p-1.5 border-t border-border">
-                                <Link
-                                  href="/seller"
-                                  onClick={() => setUserPopupOpen(false)}
-                                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-violet-500/10 text-violet-600 dark:text-violet-400 text-sm font-bold transition-colors"
-                                >
-                                  <Store className="w-4 h-4" /> پنل فروشنده
-                                </Link>
-                              </div>
-                            )}
-
-                            {isAdmin && (
-                              <div className="p-1.5 border-t border-border">
-                                <Link
-                                  href="/admin"
-                                  onClick={() => setUserPopupOpen(false)}
-                                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-violet-500/10 text-violet-600 dark:text-violet-400 text-sm font-bold transition-colors"
-                                >
-                                  <LayoutDashboard className="w-4 h-4" /> پنل مدیریت
-                                </Link>
-                              </div>
-                            )}
-
-                            <div className="p-1.5 border-t border-border">
-                              <button
-                                onClick={() => { setUserPopupOpen(false); logout(); }}
-                                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-sm transition-colors w-full"
-                              >
-                                <LogOut className="w-4 h-4" /> خروج
-                              </button>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="p-3 space-y-2">
-                            <p className="text-xs text-muted-foreground text-center pb-1">
-                              برای دسترسی به سفارشات و پروفایل وارد شوید
-                            </p>
-                            <Link
-                              href="/login"
-                              onClick={() => setUserPopupOpen(false)}
-                              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-linear-to-r from-violet-500 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-violet-500/25 active:scale-95 transition-all"
-                            >
-                              <LogIn className="w-4 h-4" /> ورود / ثبت‌نام
-                            </Link>
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            }
-
-            /* ─── خانه (وسط، برجسته) ─── */
-            if (item.isCenter) {
-              const isActive = pathname === item.href;
-              return (
-                <div key={item.key} className="flex-1 flex justify-center">
-                  <Link
-                    href={item.href!}
-                    aria-label={item.label}
-                    className="relative -mt-4 flex flex-col items-center justify-center group"
-                  >
-                    {/* حلقه پس‌زمینه */}
-                    <span className="absolute inset-0 rounded-2xl bg-violet-500/20 blur-xl scale-110 opacity-60 group-hover:opacity-100 transition-opacity" />
-
-                    {/* دکمه اصلی */}
-                    <span
-                      className={cn(
-                        'relative w-14 h-14 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-xl active:scale-95',
-                        isActive
-                          ? 'bg-linear-to-br from-violet-500 via-purple-500 to-indigo-600 shadow-violet-500/50 ring-4 ring-violet-500/20'
-                          : 'bg-linear-to-br from-violet-500/90 to-indigo-600/90 shadow-violet-500/30 group-hover:shadow-violet-500/50'
-                      )}
-                    >
-                      {/* پالس */}
-                      {isActive && (
-                        <span className="absolute inset-0 rounded-2xl bg-violet-500/40 animate-ping opacity-40" />
-                      )}
-                      <Home className="w-6 h-6 text-white relative z-10" />
-                    </span>
-
-                    {/* نشانگر فعال */}
-                    {isActive && (
-                      <span className="mt-0.5 w-1 h-1 rounded-full bg-violet-500 animate-pulse" />
-                    )}
-                  </Link>
-                </div>
-              );
-            }
-
-            /* ─── آیتم‌های معمولی ─── */
-            const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
-            return (
-              <div key={item.key} className="flex-1 flex justify-center">
-                <BottomItem
-                  icon={item.icon!}
-                  label={item.label}
-                  active={isActive}
-                  href={item.href}
-                  badge={item.badge}
+          <div className="max-w-md mx-auto px-2 h-[70px] flex items-center justify-between">
+            {/* راست: پروفایل + فروشگاه */}
+            <div className="flex items-center justify-around flex-1">
+              {/* پروفایل */}
+              <div className="relative" ref={userPopupRef}>
+                <BottomNavItem
+                  icon={isAuthenticated ? UserCircle : LogIn}
+                  label={isAuthenticated ? 'پروفایل' : 'ورود'}
+                  active={
+                    pathname.startsWith('/profile') ||
+                    pathname.startsWith('/login')
+                  }
+                  onClick={() => {
+                    handleTap('profile');
+                    setUserPopupOpen(!userPopupOpen);
+                  }}
+                  ripple={activeRipple === 'profile'}
                 />
-              </div>
-            );
-          })}
-        </div>
 
-        {/* Safe area برای iPhone */}
-        <div className="h-[env(safe-area-inset-bottom)]" />
+                <AnimatePresence>
+                  {userPopupOpen && (
+                    <ProfilePopup
+                      isAuthenticated={isAuthenticated}
+                      user={user}
+                      isSeller={isSeller}
+                      isAdmin={isAdmin}
+                      logout={logout}
+                      onClose={() => setUserPopupOpen(false)}
+                    />
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* فروشگاه */}
+              <BottomNavItem
+                href="/stores"
+                icon={Store}
+                label="فروشگاه"
+                active={pathname === '/stores'}
+                onTap={() => handleTap('stores')}
+                ripple={activeRipple === 'stores'}
+              />
+            </div>
+
+            {/* فضای دکمه مرکزی */}
+            <div className="w-16 shrink-0" />
+
+            {/* چپ: سبد + دسته‌بندی */}
+            <div className="flex items-center justify-around flex-1">
+              <BottomNavItem
+                href="/profile/cart"
+                icon={ShoppingCart}
+                label="سبد خرید"
+                badge={cartCount}
+                active={pathname === '/profile/cart' || pathname.startsWith('/profile/cart/')}
+                onTap={() => handleTap('cart')}
+                ripple={activeRipple === 'cart'}
+              />
+
+              <BottomNavItem
+                href="/categories"
+                icon={Grid3X3}
+                label="دسته‌بندی"
+                active={pathname === '/categories' || pathname.startsWith('/categories/')}
+                onTap={() => handleTap('categories')}
+                ripple={activeRipple === 'categories'}
+              />
+            </div>
+          </div>
+
+          <div className="h-[env(safe-area-inset-bottom)]" />
+        </div>
       </div>
     </nav>
   );
 }
 
-/* ─── آیتم پایه Bottom Bar ─── */
-function BottomItem({
+/* ═══════════════════════════════════════════════════════
+   دکمه شناور مرکزی (خانه)
+   ═══════════════════════════════════════════════════════ */
+function CenterHomeButton({
+  href,
+  active,
+  onTap,
+}: {
+  href: string;
+  active: boolean;
+  onTap: () => void;
+}) {
+  return (
+    <Link href={href} aria-label="خانه" onClick={onTap} className="relative block group">
+      <motion.span
+        animate={
+          active
+            ? { scale: [1, 1.25, 1], opacity: [0.4, 0.1, 0.4] }
+            : { scale: 1, opacity: 0.2 }
+        }
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute inset-0 rounded-2xl bg-violet-500/40 blur-xl"
+      />
+
+      <motion.span
+        animate={{ rotate: 360 }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+        className="absolute -inset-1.5 rounded-[20px] opacity-70"
+        style={{
+          background:
+            'conic-gradient(from 0deg, transparent 0%, #8b5cf6 25%, transparent 50%, #6366f1 75%, transparent 100%)',
+        }}
+      />
+
+      <motion.span
+        whileTap={{ scale: 0.9 }}
+        className={cn(
+          'relative flex items-center justify-center w-14 h-14 rounded-2xl',
+          'bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600',
+          'shadow-2xl shadow-violet-500/50 ring-4 ring-background',
+          'transition-all duration-300'
+        )}
+      >
+        <span className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/30 via-transparent to-transparent" />
+
+        <Home
+          className={cn(
+            'w-6 h-6 text-white relative z-10 transition-transform duration-300',
+            active && 'scale-110'
+          )}
+          strokeWidth={2.5}
+          fill={active ? 'currentColor' : 'none'}
+        />
+
+        {active && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-white shadow-lg shadow-white/50"
+          />
+        )}
+      </motion.span>
+
+      <span
+        className={cn(
+          'absolute -bottom-4 left-1/2 -translate-x-1/2 text-[9px] font-black whitespace-nowrap transition-colors',
+          active ? 'text-violet-600 dark:text-violet-400' : 'text-muted-foreground'
+        )}
+      >
+        خانه
+      </span>
+    </Link>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   آیتم Bottom Bar
+   ═══════════════════════════════════════════════════════ */
+function BottomNavItem({
+  href,
   icon: Icon,
   label,
-  active,
-  href,
-  onClick,
   badge,
+  active,
+  onClick,
+  onTap,
+  ripple,
 }: {
+  href?: string;
   icon: any;
   label: string;
-  active: boolean;
-  href?: string;
-  onClick?: () => void;
   badge?: number;
+  active: boolean;
+  onClick?: () => void;
+  onTap?: () => void;
+  ripple?: boolean;
 }) {
+  const sharedClass =
+    'relative flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-xl transition-all duration-200 overflow-hidden';
+
   const content = (
     <>
-      {/* هاله پس‌زمینه فعال */}
       <AnimatePresence>
         {active && (
           <motion.span
-            layoutId="bottom-nav-active"
+            layoutId="bottom-nav-pill"
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className="absolute inset-0 rounded-xl bg-violet-500/10 dark:bg-violet-500/15"
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            className="absolute inset-0 rounded-xl bg-gradient-to-b from-violet-500/15 to-violet-500/5 dark:from-violet-500/20 dark:to-violet-500/10 border border-violet-500/20"
           />
         )}
       </AnimatePresence>
 
-      <div className="relative flex flex-col items-center justify-center gap-0.5">
-        <div className="relative">
-          <Icon
-            className={cn(
-              'w-5 h-5 transition-all duration-300',
-              active
-                ? 'text-violet-600 dark:text-violet-400 scale-110'
-                : 'text-muted-foreground group-hover/item:text-foreground group-hover/item:scale-105'
-            )}
+      <AnimatePresence>
+        {ripple && (
+          <motion.span
+            initial={{ scale: 0, opacity: 0.6 }}
+            animate={{ scale: 2.5, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="absolute inset-0 rounded-full bg-violet-500/30 pointer-events-none"
           />
-          {badge !== undefined && badge > 0 && (
-            <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-1 rounded-full bg-linear-to-br from-rose-500 to-pink-600 text-white text-[9px] font-bold flex items-center justify-center shadow-md ring-2 ring-background">
-              {badge > 99 ? '99+' : badge}
-            </span>
-          )}
-        </div>
-        <span
-          className={cn(
-            'text-[9px] font-bold whitespace-nowrap transition-colors duration-300',
-            active ? 'text-violet-600 dark:text-violet-400' : 'text-muted-foreground'
-          )}
-        >
-          {label}
-        </span>
-      </div>
-    </>
-  );
+        )}
+      </AnimatePresence>
 
-  const sharedClass = cn(
-    'group/item relative flex flex-col items-center justify-center px-3 py-1.5 rounded-xl transition-colors',
-    'active:scale-95'
+      <div className="relative">
+        <Icon
+          className={cn(
+            'w-[22px] h-[22px] transition-all duration-300',
+            active ? 'text-violet-600 dark:text-violet-400 scale-110' : 'text-muted-foreground'
+          )}
+          strokeWidth={active ? 2.5 : 2}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={active ? 0.15 : 0}
+        />
+
+        {badge !== undefined && badge > 0 && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+            className="absolute -top-2 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white text-[9px] font-black flex items-center justify-center shadow-lg shadow-rose-500/40 ring-2 ring-background"
+          >
+            {badge > 99 ? '99+' : badge}
+            <span className="absolute inset-0 rounded-full bg-rose-500/60 animate-ping" />
+          </motion.span>
+        )}
+      </div>
+
+      <span
+        className={cn(
+          'text-[9px] font-bold whitespace-nowrap transition-all duration-300',
+          active ? 'text-violet-600 dark:text-violet-400' : 'text-muted-foreground/80'
+        )}
+      >
+        {label}
+      </span>
+    </>
   );
 
   if (onClick) {
@@ -660,8 +626,151 @@ function BottomItem({
   }
 
   return (
-    <Link href={href!} className={sharedClass} aria-label={label}>
+    <Link href={href!} onClick={onTap} className={sharedClass} aria-label={label}>
       {content}
     </Link>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   Popup پروفایل
+   ═══════════════════════════════════════════════════════ */
+function ProfilePopup({
+  isAuthenticated,
+  user,
+  isSeller,
+  isAdmin,
+  logout,
+  onClose,
+}: {
+  isAuthenticated: boolean;
+  user: any;
+  isSeller: boolean;
+  isAdmin: boolean;
+  logout: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 20, scale: 0.9 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      className="absolute bottom-full mb-5 right-1/2 translate-x-1/2 w-72 bg-card/98 backdrop-blur-2xl border border-border rounded-3xl shadow-2xl shadow-black/30 overflow-hidden z-50"
+    >
+      <span className="absolute -bottom-2 right-1/2 translate-x-1/2 w-4 h-4 bg-card/98 border-r border-b border-border rotate-45" />
+
+      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-l from-transparent via-violet-500/50 to-transparent" />
+
+      {isAuthenticated && user ? (
+        <>
+          <div className="relative p-4 bg-gradient-to-bl from-violet-500/15 via-purple-500/5 to-transparent border-b border-border/50">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-violet-500/30">
+                  {(user.firstName || user.username || '?')[0].toUpperCase()}
+                </div>
+                <span className="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-card" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-black text-sm truncate">
+                  {user.firstName} {user.lastName}
+                </div>
+                <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                  {user.email}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-2">
+            {[
+              { href: '/profile', icon: User, label: 'پروفایل من', color: 'violet' },
+              { href: '/profile/orders', icon: Package, label: 'سفارشات', color: 'cyan' },
+              { href: '/tickets', icon: Ticket, label: 'پشتیبانی', color: 'amber' },
+            ].map((it, i) => (
+              <motion.div
+                key={it.href}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.05 }}
+              >
+                <Link
+                  href={it.href}
+                  onClick={onClose}
+                  className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-violet-500/10 transition-colors"
+                >
+                  <span
+                    className={cn(
+                      'w-8 h-8 rounded-lg flex items-center justify-center transition-all group-hover:scale-110',
+                      it.color === 'violet' && 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+                      it.color === 'cyan' && 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+                      it.color === 'amber' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                    )}
+                  >
+                    <it.icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-bold flex-1">{it.label}</span>
+                  <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+
+          {(isSeller || isAdmin) && (
+            <div className="p-2 pt-0 space-y-1">
+              {isSeller && (
+                <Link
+                  href="/seller"
+                  onClick={onClose}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gradient-to-l from-violet-500/10 to-indigo-500/10 border border-violet-500/20 hover:border-violet-500/40 text-violet-600 dark:text-violet-400 text-sm font-bold transition-all"
+                >
+                  <Store className="w-4 h-4" />
+                  پنل فروشنده
+                </Link>
+              )}
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={onClose}
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gradient-to-l from-fuchsia-500/10 to-purple-500/10 border border-fuchsia-500/20 hover:border-fuchsia-500/40 text-fuchsia-600 dark:text-fuchsia-400 text-sm font-bold transition-all"
+                >
+                  <LayoutDashboard className="w-4 h-4" />
+                  پنل مدیریت
+                </Link>
+              )}
+            </div>
+          )}
+
+          <div className="p-2 border-t border-border/50">
+            <button
+              onClick={() => { onClose(); logout(); }}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-sm font-bold transition-colors w-full"
+            >
+              <LogOut className="w-4 h-4" />
+              خروج از حساب
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="p-5 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/30 mb-3">
+            <UserCircle className="w-7 h-7 text-white" />
+          </div>
+          <h4 className="font-black text-base mb-1">خوش آمدید</h4>
+          <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
+            برای دسترسی به سفارشات، علاقه‌مندی‌ها و پروفایل وارد شوید
+          </p>
+          <Link
+            href="/login"
+            onClick={onClose}
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-violet-500/25 active:scale-95 transition-all"
+          >
+            <LogIn className="w-4 h-4" />
+            ورود / ثبت‌نام
+          </Link>
+        </div>
+      )}
+    </motion.div>
   );
 }

@@ -64,7 +64,7 @@ export class SearchService {
     }
 
     if (storeId) {
-      where.storeId = storeId;
+      where.createdByStoreId = storeId;
     }
 
     if (minPrice !== undefined || maxPrice !== undefined) {

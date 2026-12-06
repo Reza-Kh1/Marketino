@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Providers } from '@/app/providers';
 import localFont from "next/font/local";
 import { cn } from '@/lib/utils';
 import { fetchApi } from '@/lib/fetchApi';
 import { SeoEntity } from '@/services/seo.service';
+import Navbar from '@/components/Navbar';
 export const vazir = localFont({
     src: [
         { path: "../fonts/Vazir-Light.woff2", weight: "300", style: "normal" },

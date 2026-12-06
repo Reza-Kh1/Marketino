@@ -3,13 +3,10 @@ import { BullModule } from '@nestjs/bullmq';
 import { RELEASE_QUEUE } from './release.constants';
 import { ReleaseQueueService } from './release-queue.service';
 import { ReleaseProcessor } from './release.processor';
-import { PrismaModule } from '../../prisma/prisma.module'; // مسیر خودتان
+import { ProductsModule } from '../../products/products.module';
 
 @Module({
-  imports: [
-    BullModule.registerQueue({ name: RELEASE_QUEUE }),
-    PrismaModule,
-  ],
+  imports: [BullModule.registerQueue({ name: RELEASE_QUEUE }), ProductsModule],
   providers: [ReleaseQueueService, ReleaseProcessor],
   exports: [ReleaseQueueService],
 })

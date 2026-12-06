@@ -1,56 +1,50 @@
-/**
- * ProductsService - سرویس مدیریت محصولات
- * CRUD کامل، مدیریت وضعیت، جستجو و فیلتر
- */
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateProductDto, UpdateProductDto, ProductFilterDto } from './dto/product.dto';
-import slugifyLib = require('slugify');
-import { Prisma, ProductCondition, ProductStatus } from '@prisma/client';
-import { ProductSearchDto } from '@/admin/dto/product.search.dto';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma, ProductCondition, ProductStatus } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateProductDto, ProductFilterDto, UpdateProductDto } from './dto/product.dto';
+import { ProductSearchDto } from '@/admin/dto/product.search.dto';
 import pagination from '@/common/utils/pagination';
+import { AuthUser, isStaff } from '@/common/types/auth-user';
 
 export const productSelector: Prisma.ProductSelect = {
   id: true, title: true, categoryId: true, slug: true,
   condition: true, status: true, updatedAt: true,
   isFeatured: true, viewCount: true, saleCount: true, rating: true,
-  reviewCount: true, storeId: true, brandId: true,
+  reviewCount: true, brandId: true,
   originalPrice: true, minPrice: true, discountPercent: true,
-  brand: {
-    select: {
-      name: true, slug: true
-    }
-  },
+  inStock: true, offerCount: true,
+  brand: { select: { name: true, slug: true } },
   images: { select: { alt: true, sortOrder: true, url: true }, take: 1, orderBy: { sortOrder: 'asc' } },
-  category: {
-    select: {
-      name: true, icon: true, slug: true,
-    }
-  },
-}
-export interface BreadcrumbItem {
-  id: string;
-  name: string;
-  slug: string;
-}
+  category: { select: { name: true, icon: true, slug: true } },
+};
+
+export interface BreadcrumbItem { id: string; name: string; slug: string }
+
+const SORT_ADMIN: Record<string, Prisma.ProductOrderByWithRelationInput> = {
+  'saleCount-up': { saleCount: 'desc' }, 'saleCount-down': { saleCount: 'asc' },
+  'rating-up': { rating: 'desc' }, 'rating-down': { rating: 'asc' },
+  'reviewCount-up': { reviewCount: 'desc' }, 'reviewCount-down': { reviewCount: 'asc' },
+  updatedAt: { updatedAt: 'desc' },
+};
+
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService,
-    private readonly configService: ConfigService
-  ) { }
+  constructor(private readonly prisma: PrismaService, private readonly configService: ConfigService) {}
 
-  /**
-   * دریافت لیست محصولات با فیلتر و صفحه‌بندی
-   */
+  private limitOf(limit?: number | string) {
+    return Math.min(Number(limit) || Number(this.configService.get('limit.product')) || 10, 100);
+  }
+
+  /** لیست عمومی. فقط approved؛ فیلتر status از کلاینت پذیرفته نمی‌شود */
   async findAll(filters: ProductFilterDto) {
-    const page = filters.page || 1;
-    const limitPage = Number(filters.limit) || Number(this.configService.get('limit.product') || 10);
-    const skip = (page - 1) * limitPage;
-    const where: Prisma.ProductWhereInput = { status: filters.status || 'approved', store: { isActive: true } };
+    const page = Math.max(Number(filters.page) || 1, 1);
+    const limitPage = this.limitOf(filters.limit);
+    const where: Prisma.ProductWhereInput = { status: 'approved' };
 
     if (filters.category) where.categoryId = filters.category;
-    if (filters.seller) where.storeId = filters.seller;
+    if (filters.seller) where.offers = { some: { storeId: filters.seller, status: 'active', quantity: { gt: 0 } } };
+    if (filters.inStock === 'true') where.inStock = true;
     if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
       where.minPrice = {
         ...(filters.minPrice !== undefined && { gte: filters.minPrice }),
@@ -58,384 +52,244 @@ export class ProductsService {
       };
     }
 
-    let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
-    if (filters.sort) {
-      const sortMap: Record<string, Prisma.ProductOrderByWithRelationInput> = {
-        price_asc: { minPrice: 'asc' },
-        price_desc: { minPrice: 'desc' },
-        newest: { createdAt: 'desc' },
-        oldest: { createdAt: 'asc' },
-        popular: { saleCount: 'desc' },
-        rating: { rating: 'desc' },
-      };
-      orderBy = sortMap[filters.sort] || orderBy;
-    }
+    const sortMap: Record<string, Prisma.ProductOrderByWithRelationInput> = {
+      price_asc: { minPrice: 'asc' }, price_desc: { minPrice: 'desc' },
+      newest: { createdAt: 'desc' }, oldest: { createdAt: 'asc' },
+      popular: { saleCount: 'desc' }, rating: { rating: 'desc' },
+    };
+    const orderBy = (filters.sort && sortMap[filters.sort]) || { createdAt: 'desc' as const };
 
     const [products, total] = await Promise.all([
-      this.prisma.product.findMany({
-        where,
-        select: productSelector,
-        skip, take: limitPage, orderBy,
-      }),
+      this.prisma.product.findMany({ where, select: productSelector, skip: (page - 1) * limitPage, take: limitPage, orderBy }),
       this.prisma.product.count({ where }),
     ]);
-
     return { products, pagination: { page, limit: limitPage, total, totalPages: Math.ceil(total / limitPage) } };
   }
 
-  async getProducts(params: ProductSearchDto) {
-    const { brandId, categoryId, condition, featured, limit, sort, page = 1, search, sellerId, status, discountId, maxPrice, minPrice } = params;
+  /** لیست پنل: ادمین همه؛ فروشنده فقط محصولاتی که پیشنهاد یا ثبت اولیه‌شان مال خودش است */
+  async getProducts(params: ProductSearchDto, user: AuthUser) {
+    const { brandId, categoryId, condition, featured, sort, search, discountId, maxPrice, minPrice, status } = params;
+    const page = Math.max(Number(params.page) || 1, 1);
+    const limitPage = this.limitOf(params.limit);
 
-    const limitPage = Number(limit) || Number(this.configService.get('limit.product') || 10);
-    const skip = (Number(page) - 1) * limitPage;
-    const where: Prisma.ProductWhereInput = {
-      ...(brandId && { brandId }),
-      ...(categoryId && { categoryId }),
-      ...(sellerId && { storeId: sellerId }),
-      ...((condition && condition !== 'all') && { condition: condition as ProductCondition }),
-      ...((status && status !== 'all') && { status: status as ProductStatus }),
-      ...((featured && featured === 'true') && { isFeatured: true }),
-      ...(discountId && discountId !== 'all' && discountId !== 'undefined' && {
-        variants: {
-          some: { discountId }
-        }
-      }),
-      ...(search && {
-        OR: [
-          { title: { contains: search, mode: 'insensitive' } },
-          { description: { contains: search, mode: 'insensitive' } },
-        ],
-      }),
-      ...((minPrice !== undefined || maxPrice !== undefined) && {
+    let mineId: string | undefined;
+    if (isStaff(user)) mineId = params.sellerId || undefined;
+    else {
+      mineId = user.store?.id;
+      if (!mineId) throw new ForbiddenException('شما فروشگاه ندارید');
+    }
+
+    const and: Prisma.ProductWhereInput[] = [];
+    if (mineId) and.push({ OR: [{ offers: { some: { storeId: mineId } } }, { createdByStoreId: mineId }] });
+    if (search) and.push({ title: { contains: search, mode: 'insensitive' } });
+    if (discountId === 'true') and.push({ discountPercent: { not: null, notIn: ['', '0'] } });
+    else if (discountId && discountId !== 'all' && discountId !== 'undefined') and.push({ offers: { some: { discountId } } });
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      and.push({
         minPrice: {
           ...(minPrice !== undefined && { gte: Number(minPrice) }),
           ...(maxPrice !== undefined && { lte: Number(maxPrice) }),
         },
-      }),
-    };
-    let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: 'desc' };
-
-    if (sort) {
-      switch (sort) {
-        case 'saleCount-up':
-          orderBy = { saleCount: 'desc' };
-          break;
-        case 'saleCount-down':
-          orderBy = { saleCount: 'asc' };
-          break;
-        case 'rating-up':
-          orderBy = { rating: 'desc' };
-          break;
-        case 'rating-down':
-          orderBy = { rating: 'asc' };
-          break;
-        case 'reviewCount-up':
-          orderBy = { reviewCount: 'desc' };
-          break;
-        case 'reviewCount-down':
-          orderBy = { reviewCount: 'asc' };
-          break;
-        case 'updatedAt':
-          orderBy = { updatedAt: 'asc' };
-          break;
-        default:
-          orderBy = { createdAt: 'desc' };
-          break;
-      }
+      });
     }
-    const [productss, total] = await Promise.all([
+
+    const where: Prisma.ProductWhereInput = {
+      ...(brandId && { brandId }),
+      ...(categoryId && { categoryId }),
+      ...(condition && condition !== 'all' && { condition: condition as ProductCondition }),
+      ...(status && status !== 'all' && { status: status as ProductStatus }),
+      ...(featured === 'true' && { isFeatured: true }),
+      AND: and,
+    };
+    const orderBy = (sort && SORT_ADMIN[sort]) || { createdAt: 'desc' as const };
+
+    const [products, total] = await Promise.all([
       this.prisma.product.findMany({
-        where,
+        where, orderBy, skip: (page - 1) * limitPage, take: limitPage,
         select: {
-          id: true,
-          title: true,
-          slug: true,
-          description: true,
-          categoryId: true,
-          condition: true,
-          status: true,
-          createdAt: true,
-          updatedAt: true,
-          isFeatured: true,
-          viewCount: true,
-          saleCount: true,
-          rating: true,
-          reviewCount: true,
-          storeId: true,
-          originalPrice: true,
-          minPrice: true,
-          discountPercent: true,
-          images: {
-            take: 1,
-            orderBy: { sortOrder: 'asc' },
-            select: {
-              id: true,
-              alt: true,
-              url: true,
+          id: true, title: true, slug: true, gtin: true, categoryId: true, condition: true, status: true,
+          createdAt: true, updatedAt: true, isFeatured: true, viewCount: true, saleCount: true,
+          rating: true, reviewCount: true, originalPrice: true, minPrice: true, discountPercent: true,
+          offerCount: true, inStock: true, createdByStoreId: true,
+          images: { take: 1, orderBy: { sortOrder: 'asc' }, select: { id: true, alt: true, url: true } },
+          category: { select: { id: true, name: true, slug: true, parentId: true } },
+          store: { select: { id: true, name: true } }, // ثبت‌کننده‌ی اولیه
+          // پیشنهادهای خودِ فروشنده (برای ادمین بدون فیلتر فروشگاه: چیزی نمی‌آید)
+          ...(mineId && {
+            offers: {
+              where: { storeId: mineId }, take: 20,
+              select: { id: true, variantId: true, price: true, effectivePrice: true, quantity: true, status: true, discountId: true },
             },
-          },
-          category: {
-            select: {
-              id: true,
-              name: true,
-              parentId: true,
-              slug: true,
-            },
-          },
-          store: { select: { id: true, name: true } },
-          variants: {
-            where: {
-              quantity: { gt: 0 },
-            },
-            orderBy: { price: 'asc' },
-            select: {
-              id: true,
-              name: true,
-              sku: true,
-              price: true,
-              quantity: true,
-              discountId: true,
-              discount: {
-                select: {
-                  type: true,
-                  value: true,
-                  isActive: true,
-                  startsAt: true,
-                  endsAt: true,
-                },
-              },
-            },
-          },
+          }),
         },
-        skip,
-        take: limitPage,
-        orderBy,
       }),
       this.prisma.product.count({ where }),
     ]);
-
-    const now = new Date();
-    const products = productss.map((product) => {
-      const displayVariant =
-        product.variants.find(
-          (v) =>
-            v.discount &&
-            v.discount.isActive &&
-            (!v.discount.startsAt || new Date(v.discount.startsAt) <= now) &&
-            (!v.discount.endsAt || new Date(v.discount.endsAt) >= now)
-        ) ??
-        product.variants[0] ??
-        null;
-
-      return {
-        ...product,
-        variants: displayVariant ? [displayVariant] : [],
-      };
-    });
-
-    return {
-      products,
-      pagination: pagination(total, Number(page), limitPage),
-    };
+    return { products, pagination: pagination(total, page, limitPage) };
   }
 
   async approveProduct(id: string) {
-    const product = await this.prisma.product.findUnique({ where: { id } });
-    if (!product || !product.storeId) throw new NotFoundException('محصول یافت نشد');
-    await this.prisma.$transaction(async (tx) => {
-      await tx.storeRating.update({ where: { storeId: product.storeId }, data: { productCount: { increment: 1 } } }),
-        await tx.product.update({ where: { id }, data: { status: 'approved' } });
-    })
+    try {
+      await this.prisma.product.update({ where: { id }, data: { status: 'approved' } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new NotFoundException('محصول یافت نشد');
+      throw e;
+    }
     return { message: 'محصول تأیید شد' };
   }
 
-  async getProductAdmin(id: string) {
-
-  }
-
-  async recomputeProducts(ids: string[], db: Prisma.TransactionClient | PrismaService = this.prisma) {
-    if (!ids.length) return;
-    await db.$executeRaw`
-      UPDATE products p SET
-        min_price = COALESCE(a.min_price, p.min_price),   -- ناموجود: آخرین قیمت را نگه دار
-        original_price = a.orig, discount_percent = a.pct,
-        offer_count = a.cnt, in_stock = a.cnt > 0, best_offer_id = a.best_id, sale_count = a.sales
-      FROM (
-        SELECT p2.id, COALESCE(x.cnt,0)::int AS cnt, x.min_price, x.orig,
-               CASE WHEN x.pct > 0 THEN x.pct::text END AS pct, x.best_id,
-               (SELECT COALESCE(SUM(sale_count),0) FROM offers WHERE product_id = p2.id)::int AS sales
-        FROM products p2
-        LEFT JOIN LATERAL (
-          SELECT COUNT(*) OVER () AS cnt,                -- window قبل از LIMIT محاسبه می‌شود
-                 o.effective_price AS min_price, o.price AS orig,
-                 o.discount_percent AS pct, o.id AS best_id
-          FROM offers o JOIN stores s ON s.id = o.store_id AND s.is_active
-          WHERE o.product_id = p2.id AND o.status = 'active' AND o.quantity > 0
-          ORDER BY o.effective_price ASC, o.sale_count DESC   -- Buy Box
-          LIMIT 1
-        ) x ON TRUE
-        WHERE p2.id = ANY(${ids}::text[])
-      ) a WHERE p.id = a.id`;
+  async setStatus(id: string, status: ProductStatus) {
+    if (!['pending', 'approved', 'inactive'].includes(status)) throw new BadRequestException('وضعیت نامعتبر است');
+    try {
+      await this.prisma.product.update({ where: { id }, data: { status } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') throw new NotFoundException('محصول یافت نشد');
+      throw e;
+    }
+    return { success: true };
   }
 
   async featureProduct(id: string) {
-    const product = await this.prisma.product.findUnique({ where: { id } });
+    const product = await this.prisma.product.findUnique({ where: { id }, select: { isFeatured: true, status: true } });
     if (!product) throw new NotFoundException('محصول یافت نشد');
-
     const updated = await this.prisma.product.update({
       where: { id },
       data: { isFeatured: !product.isFeatured, status: product.isFeatured ? product.status : 'approved' },
+      select: { isFeatured: true },
     });
-
     return { message: updated.isFeatured ? 'محصول ویژه شد' : 'محصول از ویژه خارج شد' };
   }
 
   /**
-   * دریافت یک محصول با slug
+   * فیلدهای denormalized محصول (minPrice، inStock، offerCount، bestOfferId، saleCount) را
+   * با یک UPDATE تجمعی برای N محصول دوباره حساب می‌کند.
+   * داخل تراکنش فروشنده یا از صف صدا زده می‌شود. روی Offer فروشگاه غیرفعال حساب نمی‌شود.
    */
+  async recomputeProducts(ids: string[], db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    if (!ids.length) return;
+    await db.$executeRaw`
+      UPDATE products p SET
+        min_price        = COALESCE(a.min_price, p.min_price),
+        original_price   = COALESCE(a.orig, p.original_price),
+        discount_percent = a.pct,
+        offer_count      = a.cnt,
+        in_stock         = a.cnt > 0,
+        best_offer_id    = a.best_id,
+        sale_count       = a.sales
+      FROM (
+        SELECT p2.id,
+               COALESCE(x.cnt, 0)::int AS cnt,
+               x.min_price, x.orig, x.pct, x.best_id,
+               COALESCE((SELECT SUM(o3.sale_count) FROM offers o3 WHERE o3.product_id = p2.id), 0)::int AS sales
+        FROM products p2
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*) OVER () AS cnt,
+                 o.effective_price AS min_price,
+                 o.price AS orig,
+                 CASE WHEN o.price > 0 AND o.effective_price < o.price
+                      THEN round((o.price - o.effective_price) * 100 / o.price)::int::text END AS pct,
+                 o.id AS best_id
+          FROM offers o
+          JOIN stores s ON s.id = o.store_id AND s.is_active
+          WHERE o.product_id = p2.id AND o.status = 'active' AND o.quantity > 0
+          ORDER BY o.effective_price ASC, o.sale_count DESC
+          LIMIT 1
+        ) x ON TRUE
+        WHERE p2.id = ANY(${ids}::text[])
+      ) a
+      WHERE p.id = a.id`;
+  }
+
+  /** صفحه‌ی محصول: یک کوئری؛ برای هر تنوع ۱۰ پیشنهاد ارزان‌تر */
   async findBySlug(slug: string) {
     const product = await this.prisma.product.findFirst({
-      where: {
-        slug,
-        status: 'approved',
-        store: { isActive: true }
-      },
+      where: { slug, status: 'approved' },
       select: {
-        condition: true, content: true,
-
-        description: true, digitalFile: true, minPrice: true, isDigital: true, isFeatured: true, slug: true, metaTitle: true, productTable: true, rating: true,
-        saleCount: true, reviewCount: true, originalPrice: true, title: true, viewCount: true, id: true, discountPercent: true,
-        brand: {
-          select: {
-            name: true, slug: true
-          }
-        },
-        store: {
-          select: {
-            name: true, logo: true, slug: true,
-          }
-        },
-        images: {
-          select: { alt: true, url: true, sortOrder: true },
-          orderBy: { sortOrder: 'asc' },
-        },
+        id: true, slug: true, title: true, metaTitle: true, description: true, content: true, productTable: true,
+        condition: true, isDigital: true, isFeatured: true, gtin: true,
+        rating: true, reviewCount: true, saleCount: true, viewCount: true,
+        minPrice: true, originalPrice: true, discountPercent: true,
+        inStock: true, offerCount: true, bestOfferId: true,
+        brand: { select: { name: true, slug: true } },
+        images: { select: { alt: true, url: true, sortOrder: true }, orderBy: { sortOrder: 'asc' } },
         reviews: {
-          select: { body: true, answerReview: true, user: { select: { id: true, firstName: true, lastName: true } }, rating: true, createdAt: true },
-          where: { isApproved: true },
-          take: 3,
-          orderBy: { createdAt: 'desc' }
+          select: { body: true, answerReview: true, rating: true, createdAt: true, user: { select: { id: true, firstName: true, lastName: true } } },
+          where: { isApproved: true }, take: 3, orderBy: { createdAt: 'desc' },
         },
-        category: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            ancestorIds: true,
-          },
-        },
+        category: { select: { id: true, name: true, slug: true, ancestorIds: true } },
         variants: {
+          orderBy: { createdAt: 'asc' },
           select: {
-            id: true,
-            discountId: true,
-            colorId: true,
-            name: true,
-            image: true,
-            price: true,
-            quantity: true,
-            sku: true,
-            saleCount: true,
-            color: {
+            id: true, name: true, image: true, colorId: true,
+            color: { select: { hexCode: true, name: true } },
+            attributes: { select: { value: true, attribute: { select: { key: true, label: true } } } },
+            offers: {
+              where: { status: 'active', quantity: { gt: 0 }, store: { isActive: true } },
+              orderBy: [{ effectivePrice: 'asc' }, { saleCount: 'desc' }],
+              take: 10,
               select: {
-                hexCode: true, name: true,
-              }
-            },
-            discount: {
-              where: { isActive: true },
-              select: { type: true, endsAt: true, startsAt: true, value: true, isActive: true },
-            },
-            attributes: {
-              select: {
-                value: true,
-                attribute: { select: { key: true, label: true } },
+                id: true, price: true, effectivePrice: true, quantity: true,
+                discount: { select: { endsAt: true } },
+                store: { select: { id: true, name: true, slug: true, isVerified: true } },
               },
             },
           },
         },
         qnas: {
+          where: { status: 'approved', parentId: null }, take: 3, orderBy: { createdAt: 'desc' },
           select: {
-            id: true, content: true, role: true, createdAt: true, _count: true,
+            id: true, content: true, role: true, createdAt: true, answerCount: true,
             replies: {
-              where: { status: 'approved' },
-              take: 3,
-              select: {
-                id: true, content: true, role: true, createdAt: true,
-              },
-            }
-          },
-          where: { status: 'approved', parentId: null },
-          take: 3,
-          orderBy: { createdAt: 'desc' },
-        },
-        _count: {
-          select: {
-            reviews: { where: { isApproved: true } },
-            qnas: { where: { status: 'approved', parentId: null } },
+              where: { status: 'approved' }, take: 3,
+              select: { id: true, content: true, role: true, createdAt: true, store: { select: { name: true, slug: true } } },
+            },
           },
         },
+        _count: { select: { reviews: { where: { isApproved: true } }, qnas: { where: { status: 'approved', parentId: null } } } },
       },
     });
-
     if (!product) throw new NotFoundException('محصول یافت نشد');
+
     let breadcrumbs: BreadcrumbItem[] = [];
     if (product.category) {
       const { ancestorIds } = product.category;
-      const parentCategories = await this.prisma.category.findMany({
-        where: { id: { in: ancestorIds } },
-        select: {
-          id: true, name: true,
-          slug: true,
-        },
+      const parents = await this.prisma.category.findMany({
+        where: { id: { in: ancestorIds } }, select: { id: true, name: true, slug: true },
       });
-      const parentMap = new Map(parentCategories.map((c) => [c.id, c]));
-      const sortedParents = ancestorIds
-        .map((ancestorId) => parentMap.get(ancestorId))
-        .filter((item): item is BreadcrumbItem => Boolean(item));
+      const map = new Map(parents.map((c) => [c.id, c]));
       breadcrumbs = [
-        ...sortedParents,
-        {
-          id: product.category.id,
-          name: product.category.name,
-          slug: product.category.slug,
-        },
+        ...ancestorIds.map((i) => map.get(i)).filter((x): x is BreadcrumbItem => Boolean(x)),
+        { id: product.category.id, name: product.category.name, slug: product.category.slug },
       ];
     }
-
-    return { ...product, breadcrumbs, };
+    return { ...product, breadcrumbs };
   }
 
-  /**
-   * دریافت یک محصول با id
-   */
-  async findOne(id: string) {
-    const product = await this.prisma.product.findFirst({
-      where: { OR: [{ id }] },
+  /** جزئیات برای پنل. فروشنده فقط پیشنهادهای خودش را می‌بیند (قیمت/موجودی رقبا لو نمی‌رود) */
+  async findOne(id: string, user: AuthUser) {
+    const mine = isStaff(user) ? undefined : user.store?.id ?? '-';
+    const product = await this.prisma.product.findUnique({
+      where: { id },
       include: {
         images: { orderBy: { sortOrder: 'asc' } },
-        category: {
-          select: {
-            name: true, icon: true, slug: true,
-          }
-        },
+        category: { select: { id: true, name: true, icon: true, slug: true } },
+        brand: { select: { id: true, name: true } },
+        store: { select: { id: true, name: true, slug: true } },
         variants: {
-          include: {
-            discount: true,
-            attributes: true,
-          }
-        },
-        store: { select: { id: true, name: true, slug: true, logo: true, description: true } },
-        reviews: {
-          include: { user: { select: { id: true, username: true, avatar: true, firstName: true, lastName: true } } },
-          orderBy: { createdAt: 'desc' }, take: 10
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true, name: true, image: true, colorId: true, variantKey: true,
+            color: { select: { id: true, name: true, hexCode: true } },
+            attributes: { select: { id: true, value: true, attributeId: true, attribute: { select: { id: true, key: true, label: true } } } },
+            offers: {
+              where: mine ? { storeId: mine } : undefined,
+              orderBy: { effectivePrice: 'asc' },
+              select: {
+                id: true, storeId: true, price: true, effectivePrice: true, quantity: true, status: true, discountId: true,
+                store: { select: { id: true, name: true, slug: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -443,86 +297,109 @@ export class ProductsService {
     return product;
   }
 
-  /**
-   * ایجاد محصول جدید
-    */
-  async create(dto: CreateProductDto) {
-    // const slug = this.generateSlug(dto.title);
-    const { images, ...rest } = dto;
-    // بررسی یکتا بودن slug
-    const existingSlug = await this.prisma.product.findUnique({ where: { slug: dto.slug } });
-    if (existingSlug) throw new BadRequestException('محصولی با این عنوان وجود دارد');
+  async create(user: AuthUser, dto: CreateProductDto) {
+    const staff = isStaff(user);
+    let createdByStoreId: string | null;
+    if (staff) createdByStoreId = dto.storeId ?? null;
+    else {
+      const s = user.store;
+      if (!s || s.status !== 'approved' || !s.isActive) throw new ForbiddenException('فروشگاه شما هنوز تأیید یا فعال نشده است');
+      createdByStoreId = s.id;
+    }
 
-    return this.prisma.product.create({
-      data: {
-        ...rest,
-        storeId: dto.storeId,
-        status: 'pending',
-        ...(images?.length && {
-          images: {
-            connect: images?.map((i) => ({ url: i }))
-          }
-        }),
-      },
-      include: { images: true, category: true },
+    const dup = await this.prisma.product.findFirst({
+      where: { OR: [{ slug: dto.slug }, ...(dto.gtin ? [{ gtin: dto.gtin }] : [])] },
+      select: { id: true, slug: true },
     });
+    if (dup) {
+      throw new ConflictException({
+        message: 'این محصول قبلاً در کاتالوگ ثبت شده است؛ فقط پیشنهاد فروش خودتان را ثبت کنید',
+        existingProductId: dup.id, existingSlug: dup.slug,
+      });
+    }
+
+    try {
+      return await this.prisma.product.create({
+        data: {
+          title: dto.title, slug: dto.slug, description: dto.description, categoryId: dto.categoryId,
+          brandId: dto.brandId ?? null, gtin: dto.gtin ?? null,
+          condition: dto.condition ?? 'new', metaTitle: dto.metaTitle ?? null,
+          ...(dto.content !== undefined && { content: dto.content }),
+          ...(dto.productTable !== undefined && { productTable: dto.productTable }),
+          createdByStoreId,
+          status: staff ? 'approved' : 'pending',
+          ...(dto.images?.length && { images: { connect: dto.images.map((url) => ({ url })) } }),
+        },
+        select: { id: true, slug: true, status: true },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError) {
+        if (e.code === 'P2002') throw new ConflictException('اسلاگ یا بارکد تکراری است');
+        if (e.code === 'P2025') throw new BadRequestException('یکی از عکس‌های انتخاب‌شده یافت نشد');
+        if (e.code === 'P2003') throw new BadRequestException('دسته‌بندی یا برند نامعتبر است');
+      }
+      throw e;
+    }
   }
 
-  /**
-   * به‌روزرسانی محصول (فقط فروشنده خود محصول)
-    */
-  async update(id: string, dto: UpdateProductDto) {
-    const { images, ...rest } = dto;
-    const data: any = { ...rest };
-    if (images !== undefined) {
-      data.images = {
-        set: images.map((imgId: string) => ({ url: imgId })),
-      };
+  /** محتوای کاتالوگ مشترک است: فروشنده فقط تا قبل از تأیید و فقط ثبت‌کننده‌ی اولیه می‌تواند ویرایش کند */
+  async update(user: AuthUser, id: string, dto: UpdateProductDto) {
+    const staff = isStaff(user);
+    const cur = await this.prisma.product.findUnique({ where: { id }, select: { id: true, status: true, createdByStoreId: true } });
+    if (!cur) throw new NotFoundException('محصول یافت نشد');
+    if (!staff && !(user.store?.id && cur.createdByStoreId === user.store.id && cur.status === 'pending')) {
+      throw new ForbiddenException('ویرایش محتوای کاتالوگ فقط توسط ادمین (یا سازنده قبل از تأیید) ممکن است');
+    }
+
+    const data: Prisma.ProductUncheckedUpdateInput = {
+      ...(dto.title !== undefined && { title: dto.title }),
+      ...(dto.description !== undefined && { description: dto.description }),
+      ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
+      ...(dto.brandId !== undefined && { brandId: dto.brandId }),
+      ...(dto.condition !== undefined && { condition: dto.condition }),
+      ...(dto.metaTitle !== undefined && { metaTitle: dto.metaTitle }),
+      ...(dto.content !== undefined && { content: dto.content }),
+      ...(dto.productTable !== undefined && { productTable: dto.productTable }),
+      ...(staff && dto.slug !== undefined && { slug: dto.slug }),
+      ...(staff && dto.gtin !== undefined && { gtin: dto.gtin }),
+      ...(dto.images !== undefined && { images: { set: dto.images.map((url) => ({ url })) } }),
+    };
+    try {
+      return await this.prisma.product.update({ where: { id }, data, select: { id: true, slug: true, status: true } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError) {
+        if (e.code === 'P2002') throw new ConflictException('اسلاگ یا بارکد تکراری است');
+        if (e.code === 'P2025') throw new BadRequestException('یکی از عکس‌های انتخاب‌شده یافت نشد');
+      }
+      throw e;
+    }
+  }
+
+  async delete(user: AuthUser, id: string) {
+    const cur = await this.prisma.product.findUnique({ where: { id }, select: { id: true, status: true, createdByStoreId: true } });
+    if (!cur) throw new NotFoundException('محصول یافت نشد');
+    if (!isStaff(user)) {
+      const sid = user.store?.id;
+      if (!sid || cur.createdByStoreId !== sid || cur.status !== 'pending') throw new ForbiddenException('اجازه‌ی حذف ندارید');
+      const others = await this.prisma.offer.count({ where: { productId: id, storeId: { not: sid } } });
+      if (others) throw new ConflictException('فروشندگان دیگر روی این محصول پیشنهاد دارند');
     }
     try {
-      return await this.prisma.product.update({
-        where: { id },
-        data,
-        include: { images: true, category: true },
-      });
-    } catch (error: any) {
-      if (error.code === 'P2002') {
-        throw new BadRequestException('محصولی با این عنوان وجود دارد');
-      }
-      if (error.code === 'P2025') {
-        throw new BadRequestException('یکی از عکس‌های انتخاب‌شده یافت نشد');
-      }
-      throw error;
+      await this.prisma.product.delete({ where: { id } });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003')
+        throw new BadRequestException('این محصول در سفارش‌ها ثبت شده؛ به‌جای حذف، غیرفعالش کنید');
+      throw e;
     }
+    return { success: true };
   }
 
-  /**
-   * حذف محصول (تغییر وضعیت به inactive)
-   */
-  async delete(id: string) {
-    await this.findOne(id);
-    return this.prisma.product.delete({ where: { id } });
-  }
-
-  /**
-   * دریافت محصولات مرتبط (هم‌دسته)
-   */
-  async getRelated(productId: string, limit: number = 6) {
-    const product = await this.prisma.product.findUnique({ where: { id: productId } });
-    if (!product) throw new NotFoundException('محصول یافت نشد');
-
+  async getRelatedBySlug(slug: string, limit = 6) {
+    const p = await this.prisma.product.findFirst({ where: { slug, status: 'approved' }, select: { id: true, categoryId: true } });
+    if (!p) throw new NotFoundException('محصول یافت نشد');
     return this.prisma.product.findMany({
-      where: { categoryId: product.categoryId, id: { not: productId }, status: 'approved' },
-      include: { images: { take: 1, orderBy: { sortOrder: 'asc' } } },
-      take: limit, orderBy: { saleCount: 'desc' },
+      where: { categoryId: p.categoryId, id: { not: p.id }, status: 'approved' },
+      select: productSelector, take: limit, orderBy: { saleCount: 'desc' },
     });
-  }
-
-  /**
-   * تولید slug از عنوان
-   */
-  private generateSlug(text: string): string {
-    const base = slugifyLib(text, { lower: true, strict: true, locale: 'en' });
-    return `${base}-${Date.now().toString(36)}`;
   }
 }

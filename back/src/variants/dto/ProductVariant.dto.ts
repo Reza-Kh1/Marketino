@@ -1,74 +1,47 @@
-import { IsString, IsOptional, IsNumber, Min, IsArray, ValidateNested } from 'class-validator';
+import { IsString, IsOptional, IsArray, ValidateNested, ArrayMaxSize, MaxLength } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType, OmitType } from '@nestjs/swagger';
 
 export class CreateAttributeValueDto {
-  @ApiProperty({ description: 'شناسه ویژگی', example: 'cmsncx2jv000012uu9ybj4kwi' })
+  @ApiProperty({ description: 'شناسه ویژگی' })
   @IsString()
   attributeId!: string;
 
   @ApiProperty({ description: 'مقدار ویژگی', example: 'XL' })
   @IsString()
+  @MaxLength(100)
   value!: string;
 }
 
+/** تنوع = هویت کاتالوگی (رنگ + ویژگی‌ها). قیمت و موجودی در Offer است، نه اینجا */
 export class CreateProductVariantDto {
-  @ApiProperty({ description: 'نام تنوع', example: 'Samsung Galaxy S24 - Black' })
+  @ApiProperty({ example: 'مشکی - XL' })
   @IsString()
+  @MaxLength(200)
   name!: string;
 
-  //  Change Lang
-  // @ApiPropertyOptional({ description: 'نام انگلیسی تنوع', example: 'Samsung Galaxy S24 - Black' })
-  // @IsOptional()
-  // @IsString()
-  // nameEn?: string;
-
-  @ApiPropertyOptional({ description: 'قیمت (تومان)', example: 35000000, minimum: 0 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  price?: number;
-
-  @ApiProperty({ description: 'تعداد موجودی', example: 15, minimum: 0 })
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  quantity!: number;
-
-  @ApiPropertyOptional({ description: 'شناسه رنگ', example: '001' })
-  @IsOptional()
+  @ApiProperty({ description: 'شناسه محصول' })
   @IsString()
-  colorId?: string;
+  productId!: string;
 
-  @ApiPropertyOptional({ description: 'آدرس تصویر', example: 'https://example.com/images/s24-black.jpg' })
+  @ApiPropertyOptional({ description: 'شناسه رنگ' })
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value))
+  @IsString()
+  colorId?: string | null;
+
+  @ApiPropertyOptional({ description: 'آدرس تصویر' })
   @IsOptional()
   @IsString()
   image?: string;
 
-  @ApiPropertyOptional({ description: 'شناسه تخفیف', example: '2026' })
-  @IsOptional()
-  @IsString()
-  @Transform(({ value }) => value === '' ? null : value)
-  discountId?: string;
-
-  @ApiProperty({ description: 'شناسه محصول والد', example: '001' })
-  @IsString()
-  productId!: string;
-
-  @ApiPropertyOptional({
-    description: 'ویژگی‌های تنوع',
-    type: [CreateAttributeValueDto]
-  })
+  @ApiPropertyOptional({ type: [CreateAttributeValueDto] })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(10)
   @ValidateNested({ each: true })
   @Type(() => CreateAttributeValueDto)
   attributes?: CreateAttributeValueDto[];
 }
 
-import { PartialType, OmitType } from '@nestjs/swagger';
-
-export class UpdateProductVariantDto extends PartialType(
-  OmitType(CreateProductVariantDto, ['productId'] as const),
-) { }
+export class UpdateProductVariantDto extends PartialType(OmitType(CreateProductVariantDto, ['productId'] as const)) {}

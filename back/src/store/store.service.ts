@@ -317,7 +317,7 @@ export class StoreService {
           taxRate: true,
           economicCode: true,
           nationalId: true,
-          ownerId:true
+          ownerId: true
         } : {
           rating: {
             select: {
@@ -1078,7 +1078,7 @@ export class StoreService {
         await Promise.all([
           tx.product.count({
             where: {
-              storeId,
+              createdByStoreId: storeId,
               status: 'approved',
             },
           }),

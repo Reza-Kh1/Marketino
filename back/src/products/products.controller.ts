@@ -1,122 +1,104 @@
-/**
- * ProductsController - کنترلر محصولات
- * مدیریت محصولات شامل لیست، جزئیات، ایجاد، ویرایش و مدیریت وضعیت
- */
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Patch, HttpCode, HttpStatus, ParseUUIDPipe } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, Patch, HttpCode, HttpStatus, ParseUUIDPipe } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ProductStatus } from '@prisma/client';
 import { ProductsService } from './products.service';
 import { CreateProductDto, UpdateProductDto, ProductFilterDto } from './dto/product.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { SellerOnly, StaffOnly } from '../common/decorators/seller-only.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ProductSearchDto } from '@/admin/dto/product.search.dto';
 import { ClientFingerprint } from '@/common/decorators/client-fingerprint.decorator';
 import { CountersService } from '@/counters/counters.service';
+import { AuthUser } from '@/common/types/auth-user';
+
 @ApiTags('Products')
 @Controller('products')
 export class ProductsController {
-  constructor(
-    private readonly productsService: ProductsService,
-    private readonly counters: CountersService,
-  ) { }
+  constructor(private readonly productsService: ProductsService, private readonly counters: CountersService) {}
 
-  /**
-   * دریافت لیست محصولات با فیلتر و صفحه‌بندی - عمومی
-   */
   @Public()
   @Get()
-  @ApiOperation({ summary: 'لیست محصولات با فیلتر' })
-  async findAll(@Query() filters: ProductFilterDto) {
+  @ApiOperation({ summary: 'لیست محصولات با فیلتر (عمومی)' })
+  findAll(@Query() filters: ProductFilterDto) {
     return this.productsService.findAll(filters);
   }
 
+  // ── مسیرهای ثابت باید قبل از :slug بیایند ──
   @Get('admin')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('seller', 'admin', 'superAdmin')
-  @ApiOperation({ summary: 'لیست تمام محصولات' })
-  async getProducts(@Query() query: ProductSearchDto) {
-    return this.productsService.getProducts(query);
+  @SellerOnly()
+  @ApiOperation({ summary: 'لیست محصولات پنل (ادمین: همه، فروشنده: مربوط به خودش)' })
+  getProducts(@Query() query: ProductSearchDto, @CurrentUser() user: AuthUser) {
+    return this.productsService.getProducts(query, user);
   }
 
-
   @Patch('admin/:id/approve')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin')
+  @StaffOnly()
   @ApiOperation({ summary: 'تأیید محصول' })
-  async approveProduct(@Param('id') id: string) {
+  approve(@Param('id') id: string) {
     return this.productsService.approveProduct(id);
   }
 
+  @Patch('admin/:id/status')
+  @StaffOnly()
+  @ApiOperation({ summary: 'تغییر وضعیت محصول' })
+  setStatus(@Param('id') id: string, @Body('status') status: ProductStatus) {
+    return this.productsService.setStatus(id, status);
+  }
+
   @Patch('admin/:id/feature')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin')
-  @ApiOperation({ summary: 'ویژه کردن / خارج کردن محصول' })
-  async featureProduct(@Param('id') id: any) {
+  @StaffOnly()
+  @ApiOperation({ summary: 'ویژه کردن / خارج کردن' })
+  feature(@Param('id') id: string) {
     return this.productsService.featureProduct(id);
   }
 
   @Get('admin/:id')
-  @ApiOperation({ summary: 'جزئیات محصول' })
-  async getProductAdmin(@Param('id') id: string) {
-    return this.productsService.findOne(id);
-  }
-
-  @Public()
-  @Get(':slug')
-  @ApiOperation({ summary: 'جزئیات محصول' })
-  async findOneOrBySlug(@Param('slug') slug: string) {
-    return this.productsService.findBySlug(slug);
+  @SellerOnly()
+  @ApiOperation({ summary: 'جزئیات محصول برای پنل' })
+  getProductAdmin(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.productsService.findOne(id, user);
   }
 
   @Public()
   @Post('view/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'ثبت بازدید محصول (Public)' })
+  @ApiOperation({ summary: 'ثبت بازدید (عمومی)' })
   trackView(@Param('id', ParseUUIDPipe) id: string, @ClientFingerprint() fp: string | null): void {
     void this.counters.trackProductView(id, fp);
   }
 
-  /**
-   * دریافت محصولات مرتبط - عمومی
-   */
   @Public()
   @Get(':slug/related')
   @ApiOperation({ summary: 'محصولات مرتبط' })
-  async getRelated(@Param('slug') slug: string) {
+  getRelated(@Param('slug') slug: string) {
+    return this.productsService.getRelatedBySlug(slug);
+  }
+
+  @Public()
+  @Get(':slug')
+  @ApiOperation({ summary: 'جزئیات محصول (عمومی)' })
+  findBySlug(@Param('slug') slug: string) {
     return this.productsService.findBySlug(slug);
   }
 
-  /**
-   * ایجاد محصول جدید - نیاز به ورود
-   */
-  @Post('/')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('seller', 'admin', 'superAdmin')
-  @ApiOperation({ summary: 'ایجاد محصول جدید' })
-  async create(@Body() dto: CreateProductDto) {
-    return this.productsService.create(dto);
+  @Post()
+  @SellerOnly()
+  @ApiOperation({ summary: 'ثبت محصول جدید در کاتالوگ (pending تا تأیید ادمین)' })
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateProductDto) {
+    return this.productsService.create(user, dto);
   }
 
-  /**
-   * ویرایش محصول - فقط فروشنده خود محصول
-   */
   @Put(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('seller', 'admin', 'superAdmin')
+  @SellerOnly()
   @ApiOperation({ summary: 'ویرایش محصول' })
-  async update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
-    return this.productsService.update(id, dto);
+  update(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateProductDto) {
+    return this.productsService.update(user, id, dto);
   }
 
-  /**
-   * حذف محصول - فقط فروشنده خود محصول
-   */
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('seller', 'admin', 'superAdmin')
+  @SellerOnly()
   @ApiOperation({ summary: 'حذف محصول' })
-  async delete(@Param('id') id: string) {
-    return this.productsService.delete(id);
+  remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.productsService.delete(user, id);
   }
 }

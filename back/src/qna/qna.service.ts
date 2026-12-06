@@ -104,7 +104,7 @@ export class QnaService {
     const skip = (page - 1) * limitPage;
     const where: Prisma.QnaWhereInput = {
       product: {
-        storeId,
+        createdByStoreId: storeId,
       },
     };
     if (status && status !== 'ALL') where.status = status;

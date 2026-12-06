@@ -38,7 +38,7 @@ export class CreateAddressDto {
   @ApiPropertyOptional({ description: 'کد پستی' })
   @IsOptional()
   @IsString()
-  postalCode?: string;
+  postalCode!: string;
 
   @ApiPropertyOptional({ description: 'آدرس پیش‌فرض', default: false })
   @IsOptional()

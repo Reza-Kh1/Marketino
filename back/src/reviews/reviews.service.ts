@@ -29,7 +29,7 @@ export class ReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   /**
    * محاسبه و به‌روزرسانی میانگین امتیاز + تعداد نظرات تاییدشده محصول.
@@ -173,16 +173,16 @@ export class ReviewsService {
     const verifiedPurchase = purchasedItems.length > 0;
     const variantInfo = verifiedPurchase
       ? {
-          variants: purchasedItems.map((item) => ({
-            variantId: item.variantId,
-            name: item.name,
-            sku: item.sku,
-            colorName: item.colorName,
-            colorHex: item.colorHex,
-            attributes: item.attributes,
-            quantity: item.quantity,
-          })),
-        }
+        variants: purchasedItems.map((item) => ({
+          variantId: item.variantId,
+          name: item.name,
+          sku: item.sku,
+          colorName: item.colorName,
+          colorHex: item.colorHex,
+          attributes: item.attributes,
+          quantity: item.quantity,
+        })),
+      }
       : Prisma.JsonNull;
 
     try {
@@ -383,7 +383,7 @@ export class ReviewsService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.ReviewWhereInput = {
-      product: { storeId },
+      product: { createdByStoreId: storeId },
     };
 
     if (query.isApproved !== undefined && query.isApproved !== '') {

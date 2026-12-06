@@ -243,6 +243,7 @@ model Product {
   store         Store?           @relation(fields: [createdByStoreId], references: [id])
   offers        Offer[]
 
+  @@index([createdByStoreId])
   @@index([categoryId])
   @@index([status])
   @@index([isFeatured])
@@ -268,10 +269,10 @@ model ProductVariant {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  orderItems     OrderItem[]
-  attributes     VariantAttributeValue[]
-  color          Color?                  @relation(fields: [colorId], references: [id], onDelete: SetNull)
-  product        Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  attributes VariantAttributeValue[]
+  color      Color?                  @relation(fields: [colorId], references: [id], onDelete: SetNull)
+  product    Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([productId, variantKey])
   @@index([productId])
@@ -490,6 +491,7 @@ model OrderItem {
 
   @@index([orderId])
   @@index([storeId])
+  @@index([offerId])
   @@index([storeId, price])
   @@map("order_items")
 }
@@ -765,6 +767,12 @@ model BankAccount {
   @@map("bank_accounts")
 }
 
+// تخفیف ها به 4 نوع حالت هستش 
+// 1_product این حالت فروشنده یه تخفیف ایجاد میکنه با زمان مشخص بعدش میاد به محصولات دلخواه خودش اضافه میکنه که به صورت پیشفرض روی محصولات این تخفیف ها هستش
+// 2_PLATFORM این نوع تخفیف برای تمام فروشندگان هستش تمام محصولات رو درگیر میکنه و متناسب با مقدار خرید از فروشنده ها تخفیف کم میشه هر چقدر خرید از یه فرونشده بیشتر باشه همون اندازه باید تخفیف براش اعمال بشه
+// 3_STORE این نوع تخفیف برای فروشندگان مشخص هستش ممکنه یه فروشنده برای خودش یه تخفیف در نظر بگیره که فقط باید برای محصولات اون تخفیف اعمال بشه یا این که میتونه برای چندتا فروشنده که جشنواره فروش گذاشتن تخفیف اعمال بشه
+// 4_COMMISSION این تخفیف مربوط به سایت هستش و صالا نباید از حساب فروشنده ها چیزی کم بشه اینطوری که فقط باید از کمیسیونی که پرداخت میکنن کم بشه و نباید هم بیشتر از کمیسیون تخفیف داده بشه
+
 model DiscountCode {
   id             String         @id @default(uuid())
   code           String         @unique @map("code")
@@ -793,7 +801,9 @@ model DiscountCode {
   offers             Offer[]
   checkouts          Checkout[]
   discountCodeStores DiscountCodeStore[]
+
   @@index([userId])
+  @@index([storeId])
   @@map("discount_codes")
 }
 
@@ -1104,6 +1114,8 @@ enum OrderStatus {
 enum PaymentStatus {
   pending
   paid
+  failed
+  needs_refund
   refunded
 }
 

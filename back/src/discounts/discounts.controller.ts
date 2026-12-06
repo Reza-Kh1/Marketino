@@ -1,79 +1,64 @@
-/**
- * DiscountsController - کنترلر کدهای تخفیف
- */
 import { Controller, Get, Post, Delete, Put, Body, Param, Query, UseGuards, Patch } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { DiscountsService } from './discounts.service';
-import { CreateDiscountDto, SearchDiscountDto } from './dto/discount.dto';
+import { CreateDiscountDto, SearchDiscountDto, UpdateDiscountDto } from './dto/discount.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { Public } from '../common/decorators/public.decorator';
-import { ValidateDiscountDto } from './dto/validate.discount.dto';
+import { SellerOnly } from '../common/decorators/seller-only.decorator';
+import { AuthUser } from '../common/types/auth-user';
 
 @ApiTags('Discounts')
 @Controller('discounts')
 export class DiscountsController {
-  constructor(private readonly discountsService: DiscountsService) { }
+  constructor(private readonly discountsService: DiscountsService) {}
 
-  @Public()
+  /** لاگین لازم است (قبلاً Public بود و userId=undefined باعث می‌شد سقف per-user کار نکند) */
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @Post('validate')
-  async validate(@Body() body: any, @CurrentUser('id') userId: string) {
+  validate(@Body() body: any, @CurrentUser('id') userId: string) {
     return this.discountsService.validate(body, userId);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
-  @ApiBearerAuth()
   @Get('list')
-  @ApiOperation({ summary: 'نمایش تمام تخفیف ها' })
-  async listDiscount() {
-    return this.discountsService.listDiscount();
+  @SellerOnly()
+  @ApiOperation({ summary: 'لیست سبک تخفیف‌های محصول (برای فرم Offer)' })
+  listDiscount(@CurrentUser() user: AuthUser) {
+    return this.discountsService.listDiscount(user);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
   @Get()
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'لیست کدهای تخفیف (ادمین)' })
-  async findAll(@Query() query: SearchDiscountDto) {
-    return this.discountsService.findAll(query);
+  @SellerOnly()
+  @ApiOperation({ summary: 'لیست کدهای تخفیف' })
+  findAll(@CurrentUser() user: AuthUser, @Query() query: SearchDiscountDto) {
+    return this.discountsService.findAll(user, query);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
   @Post()
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'ایجاد کد تخفیف جدید (ادمین)' })
-  async create(@CurrentUser('id') userId: string, @Body() dto: CreateDiscountDto) {
-    return this.discountsService.create(userId, dto);
+  @SellerOnly()
+  @ApiOperation({ summary: 'ایجاد کد تخفیف' })
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateDiscountDto) {
+    return this.discountsService.create(user, dto);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
   @Patch(':discountId')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'ویرایش کد تخفیف (ادمین)' })
-  async update(@Param('discountId') discountId: string, @Body() dto: CreateDiscountDto) {
-    return this.discountsService.update(discountId, dto);
+  @SellerOnly()
+  @ApiOperation({ summary: 'ویرایش کد تخفیف' })
+  update(@CurrentUser() user: AuthUser, @Param('discountId') discountId: string, @Body() dto: UpdateDiscountDto) {
+    return this.discountsService.update(user, discountId, dto);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
   @Delete(':id')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'حذف کد تخفیف (ادمین)' })
-  async delete(@Param('id') id: string) {
-    return this.discountsService.delete(id);
+  @SellerOnly()
+  @ApiOperation({ summary: 'حذف کد تخفیف' })
+  delete(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.discountsService.delete(user, id);
   }
 
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('admin', 'superAdmin', 'seller')
   @Put(':id/toggle')
-  @ApiBearerAuth()
-  @ApiOperation({ summary: 'فعال/غیرفعال کردن کد تخفیف (ادمین)' })
-  async toggleActive(@Param('id') id: string) {
-    return this.discountsService.toggleActive(id);
+  @SellerOnly()
+  @ApiOperation({ summary: 'فعال/غیرفعال' })
+  toggle(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.discountsService.toggleActive(user, id);
   }
 }

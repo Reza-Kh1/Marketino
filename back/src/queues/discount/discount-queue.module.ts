@@ -1,16 +1,14 @@
-// discount-queue.module.ts
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { DiscountQueueService } from './discount-queue.service';
-import { VariantsModule } from '../../variants/variants.module'; // ✅
-import { PrismaModule } from '../../prisma/prisma.module';       // ✅ اگه global نیست
 import { DiscountProcessor } from './discount.processor';
-import { ProductsModule } from '@/products/products.module';
+import { DISCOUNT_QUEUE } from './discount.constants';
+import { OffersModule } from '../../offers/offers.module';
 
 @Module({
   imports: [
     BullModule.registerQueue({
-      name: 'discount-queue',
+      name: DISCOUNT_QUEUE,
       defaultJobOptions: {
         attempts: 5,
         backoff: { type: 'exponential', delay: 3000 },
@@ -18,11 +16,9 @@ import { ProductsModule } from '@/products/products.module';
         removeOnFail: { count: 5000 },
       },
     }),
-    VariantsModule,
-    PrismaModule,
-    ProductsModule
+    OffersModule, // PrismaModule سراسری است
   ],
   providers: [DiscountQueueService, DiscountProcessor],
   exports: [DiscountQueueService],
 })
-export class DiscountQueueModule { }
+export class DiscountQueueModule {}

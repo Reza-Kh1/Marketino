@@ -1,123 +1,62 @@
-/**
- * Product DTOs - اشیاء انتقال داده محصولات
- */
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsString, IsNumber, IsOptional, Min, MaxLength, IsBoolean, IsDateString, IsArray, IsJSON, IsObject } from 'class-validator';
-import { Type } from 'class-transformer';
-import { Prisma, ProductCondition, ProductStatus } from '@prisma/client';
+import { IsArray, IsEnum, IsNumber, IsObject, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { Prisma, ProductCondition } from '@prisma/client';
+
+const emptyToUndefined = Transform(({ value }) => (value === '' ? undefined : value));
 
 export class CreateProductDto {
-  @ApiPropertyOptional({
-    description: 'آرایه‌ای از شناسه‌ عکس‌های آپلودشده',
-    type: [String],
-    example: ['a1b2c3d4-...', 'e5f6g7h8-...'],
-  })
+  @ApiPropertyOptional({ description: 'آدرس عکس‌های آپلودشده', type: [String] })
   @IsOptional()
   @IsArray()
+  @IsString({ each: true })
   images?: string[];
 
-  @ApiProperty({ description: 'عنوان فارسی محصول' })
-  @IsString()
-  @MaxLength(300)
-  title!: string;
+  @ApiProperty() @IsString() @MaxLength(300) title!: string;
+  @ApiProperty() @IsString() @MaxLength(200) slug!: string;
+  @ApiProperty() @IsString() description!: string;
+  @ApiProperty() @IsString() categoryId!: string;
 
-  @ApiProperty({ description: 'آیدی فروشگاه' })
-  @IsString()
-  storeId!: string;
+  @ApiPropertyOptional() @IsOptional() @emptyToUndefined @IsString() brandId?: string;
 
-  @ApiProperty({ description: 'اسلاگ فروشگاه' })
-  @IsString()
-  slug!: string;
+  @ApiPropertyOptional({ description: 'بارکد ۸ تا ۱۴ رقمی؛ ضد تکرار محصول' })
+  @IsOptional()
+  @emptyToUndefined
+  @Matches(/^\d{8,14}$/, { message: 'بارکد باید ۸ تا ۱۴ رقم باشد' })
+  gtin?: string;
 
-  @ApiProperty({
-    description: 'مشخصات محصول',
-    example: { headers: ['ویژگی', 'مقدار'], rows: [['رنگ', 'مشکی']] },
-  })
+  @ApiPropertyOptional({ enum: ProductCondition })
+  @IsOptional()
+  @IsEnum(ProductCondition)
+  condition?: ProductCondition;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) metaTitle?: string;
+
+  @ApiPropertyOptional({ description: 'محتوای JSON' })
+  @IsOptional()
+  content?: Prisma.InputJsonValue;
+
+  @ApiPropertyOptional({ example: { headers: ['ویژگی', 'مقدار'], rows: [['رنگ', 'مشکی']] } })
   @IsOptional()
   @IsObject()
   productTable?: Prisma.InputJsonValue;
 
-  @ApiProperty({ description: 'وضعیت محصول' })
+  @ApiPropertyOptional({ description: 'فقط ادمین: فروشگاه ثبت‌کننده' })
   @IsOptional()
   @IsString()
-  status?: string;
-
-  @ApiPropertyOptional({ description: 'تایتل بالای صفحه' })
-  @IsOptional()
-  @IsString()
-  metaTitle?: string;
-
-  @ApiPropertyOptional({ description: 'توضیحات' })
-  @IsOptional()
-  @IsString()
-  content?: string;
-
-  @ApiProperty({ description: 'توضیحات فارسی محصول' })
-  @IsString()
-  description!: string;
-
-
-  @ApiPropertyOptional({ description: 'برند' })
-  @IsOptional()
-  @IsString()
-  brandId?: string;
-
-  @ApiPropertyOptional({ description: 'وضعیت محصول', default: 'new', enum: ['new', 'used'] })
-  @IsOptional()
-  @IsString()
-  condition?: ProductCondition;
-
-  @ApiProperty({ description: 'شناسه دسته‌بندی' })
-  @IsString()
-  categoryId!: string;
+  storeId?: string;
 }
 
-export class UpdateProductDto extends PartialType(CreateProductDto) { }
+export class UpdateProductDto extends PartialType(CreateProductDto) {}
 
 export class ProductFilterDto {
-  @ApiPropertyOptional({ description: 'شناسه دسته‌بندی' })
-  @IsOptional()
-  @IsString()
-  category?: string;
-
-  @ApiPropertyOptional({ description: 'شناسه فروشنده' })
-  @IsOptional()
-  @IsString()
-  seller?: string;
-
-  @ApiPropertyOptional({ description: 'وضعیت محصول' })
-  @IsOptional()
-  @IsString()
-  status?: ProductStatus;
-
-  @ApiPropertyOptional({ description: 'حداقل قیمت' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  minPrice?: number;
-
-  @ApiPropertyOptional({ description: 'حداکثر قیمت' })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  maxPrice?: number;
-
-  @ApiPropertyOptional({ description: 'مرتب‌سازی', enum: ['price_asc', 'price_desc', 'newest', 'oldest', 'popular', 'rating'] })
-  @IsOptional()
-  @IsString()
-  sort?: string;
-
-  @ApiPropertyOptional({ description: 'شماره صفحه', default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  page?: number;
-
-  @ApiPropertyOptional({ description: 'تعداد در هر صفحه', default: 12 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  limit?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() category?: string;
+  @ApiPropertyOptional({ description: 'شناسه فروشگاه' }) @IsOptional() @IsString() seller?: string;
+  @ApiPropertyOptional({ description: 'فقط موجودها: true' }) @IsOptional() @IsString() inStock?: string;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() minPrice?: number;
+  @ApiPropertyOptional() @IsOptional() @Type(() => Number) @IsNumber() maxPrice?: number;
+  @ApiPropertyOptional({ enum: ['price_asc', 'price_desc', 'newest', 'oldest', 'popular', 'rating'] })
+  @IsOptional() @IsString() sort?: string;
+  @ApiPropertyOptional({ default: 1 }) @IsOptional() @Type(() => Number) @IsNumber() @Min(1) page?: number;
+  @ApiPropertyOptional({ default: 12 }) @IsOptional() @Type(() => Number) @IsNumber() @Min(1) limit?: number;
 }

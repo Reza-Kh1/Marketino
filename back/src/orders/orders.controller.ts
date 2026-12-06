@@ -1,114 +1,101 @@
-/**
- * OrdersController - کنترلر سفارشات
- */
-import { Controller, Get, Post, Put, Patch, Body, Param, Query, UseGuards, BadRequestException, Delete } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { AdminMarkPaymentDto, CreateCheckoutDto, SearchCheckouts, SearchOrders, UpdateCheckoutDto, updateStoreOrderDto } from './dto/order.dto';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
+import { Body, Controller, Get, Headers, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
-import { UserRole } from '@prisma/client';
+import {
+  AdminMarkPaymentDto, CreateCheckoutDto, SearchCheckouts, SearchOrders, UpdateCheckoutDto, UpdateOrderStatusDto,
+} from './dto/order.dto';
+import { Authed } from '@/common/decorators/authed.decorator';
+import { SellerOnly, StaffOnly } from '@/common/decorators/seller-only.decorator';
+import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { AuthUser } from '@/common/types/auth-user';
 
 @ApiTags('Orders')
 @Controller('orders')
 export class OrdersController {
-    constructor(private readonly ordersService: OrdersService) { }
-    @Patch(':id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'پرداخت آنلاین سفارش' })
-    async updatePayment(
-        @Param('id') checkoutId: string,
-        // اگر از درگاه callback می‌آید method و ref را هم بفرستید
-    ) {
-        return this.ordersService.updatePaymentCheckout(checkoutId, 'zarinpal');
-    }
+  constructor(private readonly orders: OrdersService) {}
 
-    @Patch('admin/mark-paid/:id')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.superAdmin, UserRole.admin) // مطابق نقش‌های شما
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'ادمین: ثبت پرداخت حضوری یا کارت‌به‌کارت' })
-    async adminMarkPayment(
-        @Param('id') checkoutId: string,
-        @Body() body: AdminMarkPaymentDto,
-    ) {
-        return this.ordersService.adminMarkPayment(checkoutId, body);
-    }
+  @Post()
+  @Authed()
+  @ApiOperation({ summary: 'ثبت سفارش (هدر اختیاری Idempotency-Key)' })
+  create(@CurrentUser('id') userId: string, @Body() dto: CreateCheckoutDto, @Headers('idempotency-key') idemKey?: string) {
+    return this.orders.createCheckout(userId, dto, idemKey?.slice(0, 100));
+  }
 
+  @Post('preview')
+  @Authed()
+  @ApiOperation({ summary: 'پیش‌نمایش قیمت نهایی با تخفیف و ارسال (چیزی ثبت نمی‌شود)' })
+  preview(@CurrentUser('id') userId: string, @Body() dto: CreateCheckoutDto) {
+    return this.orders.preview(userId, dto);
+  }
 
-    @Post()
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'ثبت سفارش جدید' })
-    async create(@CurrentUser('id') userId: string, @Body() dto: CreateCheckoutDto) {
-        return this.ordersService.createCheckout(userId, dto);
-    }
+  @Get('me')
+  @Authed()
+  @ApiOperation({ summary: 'سفارش‌های من' })
+  my(@CurrentUser('id') userId: string, @Query() q: SearchCheckouts) {
+    return this.orders.getMyCheckouts(userId, q);
+  }
 
-    @Get('/me')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'لیست سفارشات کاربر' })
-    async getMyChekout(@CurrentUser('id') userId: string, @Query() query: SearchCheckouts) {
-        return this.ordersService.getMyChekout(userId, query);
-    }
+  // ── مسیرهای ثابت قبل از :id ──
+  @Get('admin')
+  @StaffOnly()
+  @ApiOperation({ summary: 'لیست checkoutها (ادمین)' })
+  adminCheckouts(@Query() q: SearchCheckouts) {
+    return this.orders.getAdminCheckouts(q);
+  }
 
-    @Get('/admin')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'لیست سفارشات ادمین' })
-    async getAdminChekout(@Query() query: SearchCheckouts) {
-        return this.ordersService.getAdminChekout(query);
-    }
+  @Get('admin/order')
+  @StaffOnly()
+  @ApiOperation({ summary: 'لیست سفارش‌های فروشگاه‌ها (ادمین)' })
+  adminOrders(@Query() q: SearchOrders) {
+    return this.orders.getAdminOrders(q);
+  }
 
-    @Get('/admin/order')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'لیست سفارش فروشگاه توسط ادمین' })
-    async getAllAdminOrder(@Query() query: SearchOrders) {
-        return this.ordersService.getAdminOrder(query);
-    }
+  @Patch('admin/mark-paid/:id')
+  @StaffOnly()
+  @ApiOperation({ summary: 'ادمین: ثبت پرداخت کارت‌به‌کارت یا نقدی' })
+  markPaid(@Param('id') id: string, @Body() dto: AdminMarkPaymentDto) {
+    return this.orders.adminMarkPayment(id, dto);
+  }
 
-    @Get('/store/:id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'لیست سفارشات فروشنده' })
-    async getStoresOrder(@Param('id') storeId: string, @Query() query: SearchOrders) {
-        return this.ordersService.getStoresOrder(storeId, query);
-    }
+  @Get('store/:id')
+  @SellerOnly()
+  @ApiOperation({ summary: 'سفارش‌های فروشگاه (فقط فروشگاه خودت)' })
+  storeOrders(@CurrentUser() user: AuthUser, @Param('id') storeId: string, @Query() q: SearchOrders) {
+    return this.orders.getStoreOrders(user, storeId, q);
+  }
 
-    @Get('/id/:id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'نمایش جزئیات سفارش کاربر و ادمین' })
-    async getOrderDetail(@Param('id') id: string) {
-        return this.ordersService.getDetailCheckout(id);
-    }
+  @Get('id/:id')
+  @Authed()
+  @ApiOperation({ summary: 'جزئیات checkout (مالک یا ادمین)' })
+  checkoutDetail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.getCheckoutDetail(user, id);
+  }
 
-    @Put('/edit/:id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'آپدیت وضعیت سفارش' })
-    async updateOrderStore(@Param('id') orderId: string, @Body() body: updateStoreOrderDto) {
-        return this.ordersService.updateOrderStore(orderId, body);
-    }
+  @Get('order/:id')
+  @Authed()
+  @ApiOperation({ summary: 'جزئیات سفارش فروشگاه (خریدار، فروشنده‌ی همان سفارش، ادمین)' })
+  orderDetail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.getOrderDetail(user, id);
+  }
 
-    @Put('/:id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'ویرایش سفارش توسط ادمین و کاربر' })
-    async updateCheckout(@Param('id') idCheckout: string, @Body() body: UpdateCheckoutDto, @CurrentUser('role') role: UserRole,) {
-        return this.ordersService.updateCheckout(idCheckout, body, role);
-    }
+  @Put('edit/:id')
+  @SellerOnly()
+  @ApiOperation({ summary: 'تغییر وضعیت سفارش فروشگاه (processing → shipped → delivered)' })
+  updateStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateOrderStatusDto) {
+    return this.orders.updateOrderStatus(user, id, dto);
+  }
 
-    @Delete('/:id')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'حذف سفارش توسط کاربر و ادمین' })
-    async deleteCheckout(@Param('id') id: string) {
-        return this.ordersService.deleteCheckout(id);
-    }
+  @Post(':id/cancel')
+  @Authed()
+  @ApiOperation({ summary: 'لغو سفارش پرداخت‌نشده' })
+  cancel(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.cancelCheckout(user, id);
+  }
+
+  @Put(':id')
+  @Authed()
+  @ApiOperation({ summary: 'ویرایش آدرس تحویل' })
+  updateShipping(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateCheckoutDto) {
+    return this.orders.updateCheckoutShipping(user, id, dto);
+  }
 }
