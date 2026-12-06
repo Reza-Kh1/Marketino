@@ -4,12 +4,13 @@ import { CreateUserDto, UpdateProfileDto, UpdateUserDto, UserFilterDto } from '.
 import { UserRole } from '@prisma/client';
 import pagination from '@/common/utils/pagination';
 import { ConfigService } from '@nestjs/config';
-import * as bcrypt from 'bcryptjs';
+import { PasswordService } from '@/auth/password.service';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly passwords: PasswordService,
   ) { }
 
   /**
@@ -47,8 +48,7 @@ export class UsersService {
   }
 
   async createUser(body: CreateUserDto) {
-    const salt = await bcrypt.genSalt(12);
-    const hashedPassword = body.password ? await bcrypt.hash(body.password, salt) : undefined
+    const hashedPassword = body.password ? await this.passwords.hash(body.password) : undefined;
     return this.prisma.user.create({
       data: {
         ...body,
@@ -58,8 +58,7 @@ export class UsersService {
   }
 
   async updateUser(userId: string, body: UpdateUserDto) {
-    const salt = await bcrypt.genSalt(12);
-    const hashedPassword = body.password ? await bcrypt.hash(body.password, salt) : undefined
+    const hashedPassword = body.password ? await this.passwords.hash(body.password) : undefined;
     return this.prisma.user.update({
       where: {
         id: userId
@@ -109,14 +108,12 @@ export class UsersService {
    * به‌روزرسانی پروفایل کاربر
    */
   async updateProfile(userId: string, dto: UpdateProfileDto) {
-    const salt = await bcrypt.genSalt(12);
-    const hashedPassword = await bcrypt.hash(dto.password || '', salt);
     return this.prisma.user.update({
       where: { id: userId },
       data: {
         ...dto,
         phone: dto?.phone || undefined,
-        password: dto.password ? hashedPassword : undefined
+        password: dto.password ? await this.passwords.hash(dto.password) : undefined
       },
       select: {
         id: true, username: true, email: true, firstName: true, lastName: true,

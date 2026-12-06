@@ -6,6 +6,7 @@ import PageHero from '@/components/page/PageHero';
 import PageCTA from '@/components/page/PageCTA';
 import DynamicIcon from '@/components/DynamicIcon';
 import MotionWrapper from '@/components/motion/MotionWrapper';
+import MaintenancePage from '../maintenance/page';
 
 interface ValueItem {
   icon?: string;
@@ -29,6 +30,7 @@ interface AboutData {
   title?: string;
   description?: string;
   value: {
+    maintenanceTime?: string
     values?: ValueItem[];
     stats?: StatItem[];
     team?: TeamMember[];
@@ -55,21 +57,14 @@ export default async function AboutPage() {
   const data = (await getSiteSetting('page.about')) as AboutData | null;
 
   // اگر صفحه تنظیم نشده یا غیرفعاله
-  if (!data || !data.value || (data as any).isPublic === false) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" dir="rtl">
-        <div className="text-center">
-          <h1 className="text-2xl font-black mb-2">صفحه یافت نشد</h1>
-          <p className="text-muted-foreground">این صفحه در حال حاضر در دسترس نیست.</p>
-        </div>
-      </div>
-    );
+  if (!data || (data as any).isPublic === false || !data?.value) {
+    return <MaintenancePage timerDate={data?.value.maintenanceTime} />
   }
 
   const values = data?.value.values || [];
-  const stats = data.value.stats || [];
-  const team = data.value.team || [];
-  const vision = data.value?.vision;
+  const stats = data?.value.stats || [];
+  const team = data?.value.team || [];
+  const vision = data?.value?.vision;
   return (
     <div className="min-h-screen relative overflow-hidden" dir="rtl">
       <PageBackground color="violet" />
@@ -78,7 +73,7 @@ export default async function AboutPage() {
         icon="Users"
         title="درباره"
         titleAccent="بازارچه"
-        description={data.description}
+        description={data?.description}
         badgeText="داستان ما"
         color="violet"
       />

@@ -253,7 +253,30 @@ export class ProductsService {
 
   }
 
-
+  async recomputeProducts(ids: string[], db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    if (!ids.length) return;
+    await db.$executeRaw`
+      UPDATE products p SET
+        min_price = COALESCE(a.min_price, p.min_price),   -- ناموجود: آخرین قیمت را نگه دار
+        original_price = a.orig, discount_percent = a.pct,
+        offer_count = a.cnt, in_stock = a.cnt > 0, best_offer_id = a.best_id, sale_count = a.sales
+      FROM (
+        SELECT p2.id, COALESCE(x.cnt,0)::int AS cnt, x.min_price, x.orig,
+               CASE WHEN x.pct > 0 THEN x.pct::text END AS pct, x.best_id,
+               (SELECT COALESCE(SUM(sale_count),0) FROM offers WHERE product_id = p2.id)::int AS sales
+        FROM products p2
+        LEFT JOIN LATERAL (
+          SELECT COUNT(*) OVER () AS cnt,                -- window قبل از LIMIT محاسبه می‌شود
+                 o.effective_price AS min_price, o.price AS orig,
+                 o.discount_percent AS pct, o.id AS best_id
+          FROM offers o JOIN stores s ON s.id = o.store_id AND s.is_active
+          WHERE o.product_id = p2.id AND o.status = 'active' AND o.quantity > 0
+          ORDER BY o.effective_price ASC, o.sale_count DESC   -- Buy Box
+          LIMIT 1
+        ) x ON TRUE
+        WHERE p2.id = ANY(${ids}::text[])
+      ) a WHERE p.id = a.id`;
+  }
 
   async featureProduct(id: string) {
     const product = await this.prisma.product.findUnique({ where: { id } });

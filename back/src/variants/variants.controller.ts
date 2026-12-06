@@ -13,10 +13,9 @@ import { AttributeDefinitionDto, AttributeDefinitionSearch } from './dto/Attribu
 export class VariantsController {
   constructor(private readonly variantsService: VariantsService) { }
 
+  @Post('/')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
-  @Post('/')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ایجاد Variant محصول' })
   @ApiBody({ type: CreateProductVariantDto })
   async createVariant(@Body() dto: CreateProductVariantDto) {
@@ -28,7 +27,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Get('attribute-definition')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'دریافت لیست AttributeDefinition' })
   async getAttributeDefinition(@Query() query: AttributeDefinitionSearch) {
     return this.variantsService.getAttributeDefinition(query);
@@ -37,7 +35,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Post('attribute-definition')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ایجاد AttributeDefinition' })
   async createAttributeDefinition(@Body() body: AttributeDefinitionDto) {
     return this.variantsService.createAttributeDefinition(body);
@@ -46,7 +43,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Put('attribute-definition/:id')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ویرایش AttributeDefinition' })
   async updateAttributeDefinition(@Param('id') id: string, @Body() body: AttributeDefinitionDto) {
     return this.variantsService.updateAttributeDefinition(id, body);
@@ -55,7 +51,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Delete('attribute-definition/:id')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'حذف AttributeDefinition' })
   async deleteAttributeDefinition(@Param('id') id: string) {
     return this.variantsService.deleteAttributeDefinition(id);
@@ -73,7 +68,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Put(':variantId')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'ویرایش Variant' })
   async updateVariant(@Param('variantId') variantId: string, @Body() dto: UpdateProductVariantDto) {
     return this.variantsService.updateVariant(variantId, dto);
@@ -82,7 +76,6 @@ export class VariantsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('seller', 'admin', 'superAdmin')
   @Delete(':variantId')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'حذف Variant' })
   async deleteVariant(@Param('variantId') variantId: string) {
     return this.variantsService.deleteVariant(variantId);

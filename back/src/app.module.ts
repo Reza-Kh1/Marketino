@@ -37,9 +37,20 @@ import { ProvinceModule } from './province/province.module';
 import { BankAccountModule } from './bankAccount/bank_account.module';
 import { SettlementQueueModule } from './queues/settlement/settlement-queue.module';
 import { CountersModule } from './counters/counters.module';
+import { APP_GUARD } from '@nestjs/core'; // برای فعال‌سازی سراسری Guard
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import Redis from 'ioredis';
 
 @Module({
   imports: [
+    ThrottlerModule.forRootAsync({
+      inject: [Redis], // اگر Redis را از ماژول دیگری inject می‌کنید
+      useFactory: (redis: Redis) => ({
+        throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+        storage: new ThrottlerStorageRedisService(redis),
+      }),
+    }),
     // ماژول‌های برنامه
     RedisModule,
     DiscountQueueModule,
@@ -75,6 +86,7 @@ import { CountersModule } from './counters/counters.module';
     BankAccountModule
   ],
   controllers: [AppController],
+
   providers: [AppService],
 })
 export class AppModule { }

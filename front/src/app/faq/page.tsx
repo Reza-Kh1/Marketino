@@ -3,6 +3,7 @@ import { getSiteSetting } from '@/lib/site-setting';
 import PageBackground from '@/components/page/PageBackground';
 import PageHero from '@/components/page/PageHero';
 import FaqClient from './FaqClient';
+import MaintenancePage from '../maintenance/page';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getSiteSetting('page.faq');
@@ -14,7 +15,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function FAQPage() {
   const data = await getSiteSetting('page.faq');
-  if (!data || !data.isPublic) return <div>صفحه یافت نشد</div>;
+  if (!data || data?.isPublic === false || !data?.value) {
+    return <MaintenancePage timerDate={data?.value.maintenanceTime} />
+  }
 
   return (
     <div className="min-h-screen relative overflow-hidden" dir="rtl">
@@ -23,7 +26,7 @@ export default async function FAQPage() {
         icon="MessageCircleQuestion"
         title="سوالات"
         titleAccent="متداول"
-        description={data.description}
+        description={data?.description}
         badgeText="مرکز راهنمایی"
         color="amber"
       />

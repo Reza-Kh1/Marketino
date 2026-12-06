@@ -6,6 +6,7 @@ import DynamicIcon from '@/components/DynamicIcon';
 import MotionWrapper from '@/components/motion/MotionWrapper';
 import ContactForm from './ContactForm';
 import { MapPin } from 'lucide-react';
+import MaintenancePage from '../maintenance/page';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getSiteSetting('page.contact');
@@ -17,9 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const data = await getSiteSetting('page.contact');
-  if (!data || !data.isPublic) return <div>صفحه یافت نشد</div>;
+  if (!data || data?.isPublic === false || !data?.value) {
+    return <MaintenancePage timerDate={data?.value.maintenanceTime} />
+  }
 
-  const info = data.value.info || [];
+  const info = data?.value.info || [];
 
   return (
     <div className="min-h-screen relative overflow-hidden" dir="rtl">
@@ -28,7 +31,7 @@ export default async function ContactPage() {
         icon="MessageCircle"
         title="تماس"
         titleAccent="با ما"
-        description={data.description}
+        description={data?.description}
         badgeText="پشتیبانی"
         color="cyan"
       />

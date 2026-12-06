@@ -95,7 +95,7 @@ export class SettingService {
 
     async getPublicKey(key: string) {
         return this.prisma.siteSetting.findUnique({
-            where: { key, isPublic: true }
+            where: { key}
         })
     }
 }

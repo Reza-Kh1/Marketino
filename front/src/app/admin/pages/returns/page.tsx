@@ -6,6 +6,7 @@ import InputForm from '@/components/inputs/InputForm';
 import IconPicker from '@/components/admin/IconPicker';
 import { Plus, Trash2 } from 'lucide-react';
 import SelectCustom from '@/components/inputs/SelectCustom';
+import FormDatePicker from '@/components/inputs/FormDatePicker';
 
 export default function AdminReturnsPage() {
   return (
@@ -22,6 +23,7 @@ export default function AdminReturnsPage() {
         conditions: [],
         steps: [],
         notice: '',
+        maintenanceTime: undefined
       }}
     >
       {(methods) => <ReturnsFields {...methods} />}
@@ -36,16 +38,25 @@ function ReturnsFields({ register, control, watch, setValue }: any) {
 
   return (
     <>
-      <SelectCustom
-        placeHolder='نمایش در سایت'
-        label="نمایش در سایت"
-        value={String(watch('isPublic'))}
-        setValue={(e) => setValue('isPublic', e === 'true')}
-        children={[
-          { id: 'true', name: 'نمایش داده شود' },
-          { id: 'false', name: 'مخفی باشد' },
-        ]}
-      />
+      <div className='grid md:grid-cols-2 grid-col-1 gap-3 justify-between items-center'>
+        <SelectCustom
+          placeHolder='نمایش در سایت'
+          label="نمایش در سایت"
+          value={String(watch('isPublic'))}
+          setValue={(e) => setValue('isPublic', e === 'true')}
+          children={[
+            { id: 'true', name: 'نمایش داده شود' },
+            { id: 'false', name: 'مخفی باشد' },
+          ]}
+        />
+        <FormDatePicker
+          name="maintenanceTime"
+          control={control}
+          includeTime
+          placeholder="تاریخ در حال تعمیر"
+          label="تاریخ تعمیر"
+        />
+      </div>
       <InputForm label="عنوان صفحه" name="title" register={register} />
       <InputForm label="توضیحات" name="description" type="textarea" register={register} />
       <InputForm label="نکته مهم" name="notice" type="textarea" register={register} />

@@ -41,16 +41,19 @@ CREATE TYPE "PayoutStatus" AS ENUM ('pending', 'approved', 'rejected', 'failed')
 CREATE TYPE "ReturnStatus" AS ENUM ('requested', 'approved', 'rejected', 'item_received', 'refunded', 'closed');
 
 -- CreateEnum
+CREATE TYPE "OfferStatus" AS ENUM ('active', 'inactive', 'suspended');
+
+-- CreateEnum
 CREATE TYPE "RefundMethod" AS ENUM ('wallet', 'original_payment');
 
 -- CreateEnum
-CREATE TYPE "BannerPosition" AS ENUM ('home_top', 'home_middle', 'sidebar', 'mobile');
+CREATE TYPE "BannerPosition" AS ENUM ('HOME', 'SIDEBAR', 'MOBILE', 'OFF', 'PRODUCT', 'ALL', 'STORES');
 
 -- CreateEnum
 CREATE TYPE "OtpType" AS ENUM ('email', 'phone');
 
 -- CreateEnum
-CREATE TYPE "OtpPurpose" AS ENUM ('auth', 'reset');
+CREATE TYPE "OtpPurpose" AS ENUM ('auth', 'reset', 'verify');
 
 -- CreateEnum
 CREATE TYPE "InvoiceStatus" AS ENUM ('pending', 'paid', 'cancelled');
@@ -72,10 +75,10 @@ CREATE TABLE "users" (
     "id" TEXT NOT NULL,
     "username" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "phone" TEXT,
     "password" TEXT,
     "first_name" TEXT,
     "last_name" TEXT,
-    "phone" TEXT,
     "avatar" TEXT,
     "role" "UserRole" NOT NULL DEFAULT 'buyer',
     "permissions" TEXT[],
@@ -92,9 +95,22 @@ CREATE TABLE "users" (
     "verify_expires" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
-    "language" TEXT NOT NULL DEFAULT 'fa',
 
     CONSTRAINT "users_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "otp_codes" (
+    "id" TEXT NOT NULL,
+    "contact" TEXT NOT NULL,
+    "code" TEXT NOT NULL,
+    "type" "OtpType" NOT NULL,
+    "purpose" "OtpPurpose" NOT NULL DEFAULT 'auth',
+    "used" BOOLEAN NOT NULL DEFAULT false,
+    "expires_at" TIMESTAMP(3) NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "otp_codes_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -106,7 +122,7 @@ CREATE TABLE "stores" (
     "banner" TEXT,
     "business_type" TEXT,
     "economic_code" TEXT,
-    "commission_rate" DECIMAL(12,2) NOT NULL DEFAULT 0,
+    "commission_rate" DECIMAL(5,2) NOT NULL DEFAULT 0,
     "status" "StoreStatus" NOT NULL DEFAULT 'pending',
     "status_reason" TEXT,
     "is_active" BOOLEAN NOT NULL DEFAULT false,
@@ -144,11 +160,6 @@ CREATE TABLE "store_ratings" (
     "product_quality" DOUBLE PRECISION NOT NULL DEFAULT 5,
     "product_quality_total" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "product_quality_count" INTEGER NOT NULL DEFAULT 0,
-    "total_response_requests" INTEGER NOT NULL DEFAULT 0,
-    "answered_responses" INTEGER NOT NULL DEFAULT 0,
-    "total_response_time" DOUBLE PRECISION NOT NULL DEFAULT 0,
-    "response_rate" DOUBLE PRECISION NOT NULL DEFAULT 100,
-    "response_time" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "sale_count" INTEGER NOT NULL DEFAULT 0,
     "return_count" INTEGER NOT NULL DEFAULT 0,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -191,8 +202,20 @@ CREATE TABLE "brands" (
 -- CreateTable
 CREATE TABLE "products" (
     "id" TEXT NOT NULL,
+    "category_id" TEXT NOT NULL,
+    "brand_id" TEXT,
+    "slug" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "meta_title" TEXT,
+    "content" JSONB,
+    "description" TEXT NOT NULL,
+    "gtin" TEXT,
+    "created_by_store_id" TEXT,
+    "offer_count" INTEGER NOT NULL DEFAULT 0,
+    "in_stock" BOOLEAN NOT NULL DEFAULT false,
+    "best_offer_id" TEXT,
     "original_price" DECIMAL(12,2),
-    "min_Price" DECIMAL(12,2),
+    "min_price" DECIMAL(12,2),
     "discount_percent" TEXT,
     "condition" "ProductCondition" NOT NULL DEFAULT 'new',
     "status" "ProductStatus" NOT NULL DEFAULT 'pending',
@@ -206,14 +229,6 @@ CREATE TABLE "products" (
     "product_table" JSONB,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
-    "category_id" TEXT NOT NULL,
-    "brand_id" TEXT,
-    "store_id" TEXT,
-    "title" TEXT NOT NULL,
-    "slug" TEXT NOT NULL,
-    "meta_title" TEXT,
-    "content" JSONB,
-    "description" TEXT NOT NULL,
 
     CONSTRAINT "products_pkey" PRIMARY KEY ("id")
 );
@@ -221,19 +236,34 @@ CREATE TABLE "products" (
 -- CreateTable
 CREATE TABLE "product_variants" (
     "id" TEXT NOT NULL,
-    "discount_id" TEXT,
-    "product_id" TEXT NOT NULL,
     "color_id" TEXT,
-    "sku" TEXT,
-    "price" DECIMAL(12,2),
-    "quantity" INTEGER NOT NULL DEFAULT 0,
-    "image" TEXT,
-    "sale_count" INTEGER NOT NULL DEFAULT 0,
     "name" TEXT NOT NULL,
+    "image" TEXT,
+    "product_id" TEXT NOT NULL,
+    "variant_key" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "product_variants_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "offers" (
+    "id" TEXT NOT NULL,
+    "product_id" TEXT NOT NULL,
+    "variant_id" TEXT NOT NULL,
+    "store_id" TEXT NOT NULL,
+    "seller_sku" TEXT,
+    "price" DECIMAL(12,2) NOT NULL,
+    "effective_price" DECIMAL(12,2) NOT NULL,
+    "quantity" INTEGER NOT NULL DEFAULT 0,
+    "sale_count" INTEGER NOT NULL DEFAULT 0,
+    "status" "OfferStatus" NOT NULL DEFAULT 'active',
+    "discount_id" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "offers_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -288,8 +318,7 @@ CREATE TABLE "product_images" (
 CREATE TABLE "cart_items" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
-    "product_id" TEXT NOT NULL,
-    "variant_id" TEXT NOT NULL,
+    "offer_id" TEXT NOT NULL,
     "quantity" INTEGER NOT NULL DEFAULT 1,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -307,7 +336,7 @@ CREATE TABLE "addresses" (
     "phone" TEXT NOT NULL,
     "provinceId" TEXT NOT NULL,
     "address" TEXT NOT NULL,
-    "postal_code" TEXT,
+    "postal_code" TEXT NOT NULL,
     "is_default" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -328,9 +357,9 @@ CREATE TABLE "orders" (
     "total_price" DECIMAL(13,2) NOT NULL,
     "discount_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "note" TEXT,
-    "tracking_code" TEXT,
     "tax_amount" DECIMAL(12,2) NOT NULL DEFAULT 0,
     "store_name" TEXT NOT NULL,
+    "payout_amount" DECIMAL(13,2) NOT NULL DEFAULT 0,
     "checkout_id" TEXT NOT NULL,
     "store_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
@@ -348,6 +377,7 @@ CREATE TABLE "orders" (
 -- CreateTable
 CREATE TABLE "order_items" (
     "id" TEXT NOT NULL,
+    "offerId" TEXT,
     "sku" TEXT NOT NULL,
     "price" DECIMAL(12,2) NOT NULL,
     "original_price" DECIMAL(12,2),
@@ -376,6 +406,7 @@ CREATE TABLE "checkouts" (
     "total_amount" DECIMAL(13,2) NOT NULL,
     "discount_amount" DECIMAL(13,2) NOT NULL DEFAULT 0,
     "tax_amount" DECIMAL(13,2) NOT NULL DEFAULT 0,
+    "idempotency_key" TEXT,
     "discount_status" "StatusDiscount",
     "status" "OrderStatus" NOT NULL DEFAULT 'pending',
     "payment_status" "PaymentStatus" NOT NULL DEFAULT 'pending',
@@ -399,11 +430,11 @@ CREATE TABLE "checkouts" (
 -- CreateTable
 CREATE TABLE "payments" (
     "id" TEXT NOT NULL,
+    "authority" TEXT,
     "amount" DECIMAL(12,2) NOT NULL,
     "method" "PaymentMethod" NOT NULL,
     "status" "PaymentStatus" NOT NULL DEFAULT 'pending',
     "gateway_ref" TEXT,
-    "authority" TEXT,
     "error_message" TEXT,
     "checkout_id" TEXT NOT NULL,
     "paid_at" TIMESTAMP(3),
@@ -463,19 +494,18 @@ CREATE TABLE "return_items" (
 -- CreateTable
 CREATE TABLE "reviews" (
     "id" TEXT NOT NULL,
+    "answer_id" TEXT,
+    "user_id" TEXT NOT NULL,
+    "product_id" TEXT NOT NULL,
+    "updated_at" TIMESTAMP(3) NOT NULL,
+    "verifiedPurchase" BOOLEAN NOT NULL DEFAULT false,
+    "variant_info" JSONB,
     "rating" INTEGER NOT NULL,
     "title" TEXT,
     "body" TEXT NOT NULL,
     "answer_review" TEXT,
-    "answer_id" TEXT,
     "is_approved" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" TIMESTAMP(3) NOT NULL,
-    "verifiedPurchase" BOOLEAN NOT NULL DEFAULT false,
-    "variant_info" JSONB,
-    "user_id" TEXT NOT NULL,
-    "product_id" TEXT NOT NULL,
-    "order_id" TEXT,
 
     CONSTRAINT "reviews_pkey" PRIMARY KEY ("id")
 );
@@ -484,6 +514,7 @@ CREATE TABLE "reviews" (
 CREATE TABLE "store_reviews" (
     "id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
+    "store_id" TEXT NOT NULL,
     "verifiedPurchase" BOOLEAN NOT NULL DEFAULT false,
     "rating" INTEGER NOT NULL,
     "body" TEXT,
@@ -491,11 +522,8 @@ CREATE TABLE "store_reviews" (
     "product_name" TEXT,
     "status" "StoreStatus" NOT NULL DEFAULT 'pending',
     "answer_review" TEXT,
-    "answer_at" TIMESTAMP(3),
-    "response_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
-    "store_id" TEXT NOT NULL,
 
     CONSTRAINT "store_reviews_pkey" PRIMARY KEY ("id")
 );
@@ -577,6 +605,7 @@ CREATE TABLE "discount_codes" (
     "status" "StatusDiscount" NOT NULL DEFAULT 'PRODUCT',
     "type" "DiscountType" NOT NULL DEFAULT 'percentage',
     "user_id" TEXT,
+    "store_id" TEXT,
     "starts_at" TIMESTAMP(3) NOT NULL,
     "ends_at" TIMESTAMP(3) NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -596,6 +625,7 @@ CREATE TABLE "discount_code_stores" (
 -- CreateTable
 CREATE TABLE "discount_code_usages" (
     "id" TEXT NOT NULL,
+    "checkout_id" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "discount_code_id" TEXT NOT NULL,
     "user_id" TEXT NOT NULL,
@@ -713,14 +743,17 @@ CREATE TABLE "reports" (
 -- CreateTable
 CREATE TABLE "qna" (
     "id" TEXT NOT NULL,
+    "store_id" TEXT,
+    "productId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "parentId" TEXT,
     "content" TEXT NOT NULL,
     "role" "UserRole" NOT NULL DEFAULT 'buyer',
     "status" "ReviewApproval" NOT NULL DEFAULT 'pending',
-    "userId" TEXT NOT NULL,
-    "parentId" TEXT,
-    "productId" TEXT NOT NULL,
+    "answer_count" INTEGER NOT NULL DEFAULT 0,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
+    "answered_at" TIMESTAMP(3),
 
     CONSTRAINT "qna_pkey" PRIMARY KEY ("id")
 );
@@ -729,12 +762,18 @@ CREATE TABLE "qna" (
 CREATE TABLE "banners" (
     "id" TEXT NOT NULL,
     "image" TEXT NOT NULL,
-    "link" TEXT,
-    "position" "BannerPosition" NOT NULL DEFAULT 'home_top',
-    "is_active" BOOLEAN NOT NULL DEFAULT true,
-    "sort_order" INTEGER NOT NULL DEFAULT 0,
+    "image_mobile" TEXT,
     "title" TEXT NOT NULL,
+    "sort_order" INTEGER NOT NULL DEFAULT 0,
+    "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "link" TEXT,
+    "cta_text" TEXT,
+    "cta_color" TEXT,
+    "cta_bg" TEXT,
     "subtitle" TEXT,
+    "campaign" TEXT,
+    "click_count" INTEGER NOT NULL DEFAULT 0,
+    "position" "BannerPosition"[] DEFAULT ARRAY[]::"BannerPosition"[],
     "starts_at" TIMESTAMP(3),
     "ends_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -744,27 +783,40 @@ CREATE TABLE "banners" (
 );
 
 -- CreateTable
-CREATE TABLE "site_settings" (
+CREATE TABLE "seo_metadata" (
     "id" TEXT NOT NULL,
-    "key" TEXT NOT NULL,
-    "value" TEXT NOT NULL,
-    "type" TEXT NOT NULL DEFAULT 'string',
+    "page_path" TEXT NOT NULL,
+    "page_title" TEXT,
+    "content" TEXT,
+    "is_published" BOOLEAN NOT NULL DEFAULT true,
+    "show_in_footer" BOOLEAN NOT NULL DEFAULT false,
+    "sort_order" INTEGER NOT NULL DEFAULT 0,
+    "title" TEXT,
+    "description" TEXT,
+    "keywords" TEXT,
+    "og_title" TEXT,
+    "og_description" TEXT,
+    "og_image" TEXT,
+    "canonical" TEXT,
+    "json_ld" JSONB,
+    "no_index" BOOLEAN NOT NULL DEFAULT false,
+    "no_follow" BOOLEAN NOT NULL DEFAULT false,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "site_settings_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "seo_metadata_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
-CREATE TABLE "otp_codes" (
+CREATE TABLE "site_settings" (
     "id" TEXT NOT NULL,
-    "contact" TEXT NOT NULL,
-    "code" TEXT NOT NULL,
-    "type" "OtpType" NOT NULL,
-    "purpose" "OtpPurpose" NOT NULL DEFAULT 'auth',
-    "used" BOOLEAN NOT NULL DEFAULT false,
-    "expires_at" TIMESTAMP(3) NOT NULL,
-    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "key" TEXT NOT NULL,
+    "group" TEXT NOT NULL DEFAULT 'general',
+    "value" JSONB NOT NULL,
+    "is_public" BOOLEAN NOT NULL DEFAULT true,
+    "updated_at" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "otp_codes_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "site_settings_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -780,7 +832,19 @@ CREATE UNIQUE INDEX "users_username_key" ON "users"("username");
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "users_phone_key" ON "users"("phone");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "users_google_id_key" ON "users"("google_id");
+
+-- CreateIndex
+CREATE INDEX "otp_codes_contact_idx" ON "otp_codes"("contact");
+
+-- CreateIndex
+CREATE INDEX "otp_codes_expires_at_idx" ON "otp_codes"("expires_at");
+
+-- CreateIndex
+CREATE INDEX "otp_codes_contact_purpose_used_expires_at_idx" ON "otp_codes"("contact", "purpose", "used", "expires_at");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "stores_slug_key" ON "stores"("slug");
@@ -807,15 +871,6 @@ CREATE INDEX "store_ratings_total_reviews_idx" ON "store_ratings"("total_reviews
 CREATE INDEX "store_ratings_product_quality_idx" ON "store_ratings"("product_quality");
 
 -- CreateIndex
-CREATE INDEX "store_ratings_answered_responses_idx" ON "store_ratings"("answered_responses");
-
--- CreateIndex
-CREATE INDEX "store_ratings_response_rate_idx" ON "store_ratings"("response_rate");
-
--- CreateIndex
-CREATE INDEX "store_ratings_response_time_idx" ON "store_ratings"("response_time");
-
--- CreateIndex
 CREATE INDEX "store_ratings_sale_count_idx" ON "store_ratings"("sale_count");
 
 -- CreateIndex
@@ -834,7 +889,7 @@ CREATE UNIQUE INDEX "brands_slug_key" ON "brands"("slug");
 CREATE UNIQUE INDEX "products_slug_key" ON "products"("slug");
 
 -- CreateIndex
-CREATE INDEX "products_store_id_idx" ON "products"("store_id");
+CREATE UNIQUE INDEX "products_gtin_key" ON "products"("gtin");
 
 -- CreateIndex
 CREATE INDEX "products_category_id_idx" ON "products"("category_id");
@@ -846,7 +901,7 @@ CREATE INDEX "products_status_idx" ON "products"("status");
 CREATE INDEX "products_is_featured_idx" ON "products"("is_featured");
 
 -- CreateIndex
-CREATE INDEX "products_min_Price_idx" ON "products"("min_Price");
+CREATE INDEX "products_min_price_idx" ON "products"("min_price");
 
 -- CreateIndex
 CREATE INDEX "products_sale_count_idx" ON "products"("sale_count");
@@ -858,10 +913,28 @@ CREATE INDEX "products_rating_idx" ON "products"("rating");
 CREATE INDEX "products_updated_at_idx" ON "products"("updated_at");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "product_variants_sku_key" ON "product_variants"("sku");
+CREATE INDEX "products_status_category_id_in_stock_min_price_idx" ON "products"("status", "category_id", "in_stock", "min_price");
+
+-- CreateIndex
+CREATE INDEX "products_status_in_stock_sale_count_idx" ON "products"("status", "in_stock", "sale_count");
 
 -- CreateIndex
 CREATE INDEX "product_variants_product_id_idx" ON "product_variants"("product_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "product_variants_product_id_variant_key_key" ON "product_variants"("product_id", "variant_key");
+
+-- CreateIndex
+CREATE INDEX "offers_product_id_status_effective_price_idx" ON "offers"("product_id", "status", "effective_price");
+
+-- CreateIndex
+CREATE INDEX "offers_store_id_status_idx" ON "offers"("store_id", "status");
+
+-- CreateIndex
+CREATE INDEX "offers_discount_id_idx" ON "offers"("discount_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "offers_variant_id_store_id_key" ON "offers"("variant_id", "store_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "attribute_definition_key_key" ON "attribute_definition"("key");
@@ -885,7 +958,7 @@ CREATE INDEX "product_images_product_id_idx" ON "product_images"("product_id");
 CREATE INDEX "cart_items_user_id_idx" ON "cart_items"("user_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "cart_items_user_id_variant_id_key" ON "cart_items"("user_id", "variant_id");
+CREATE UNIQUE INDEX "cart_items_user_id_offer_id_key" ON "cart_items"("user_id", "offer_id");
 
 -- CreateIndex
 CREATE INDEX "addresses_user_id_idx" ON "addresses"("user_id");
@@ -912,13 +985,28 @@ CREATE INDEX "order_items_order_id_idx" ON "order_items"("order_id");
 CREATE INDEX "order_items_store_id_idx" ON "order_items"("store_id");
 
 -- CreateIndex
+CREATE INDEX "order_items_store_id_price_idx" ON "order_items"("store_id", "price");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "checkouts_checkout_number_key" ON "checkouts"("checkout_number");
 
 -- CreateIndex
 CREATE INDEX "checkouts_user_id_idx" ON "checkouts"("user_id");
 
 -- CreateIndex
+CREATE INDEX "checkouts_payment_status_status_created_at_idx" ON "checkouts"("payment_status", "status", "created_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "checkouts_user_id_idempotency_key_key" ON "checkouts"("user_id", "idempotency_key");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "payments_authority_key" ON "payments"("authority");
+
+-- CreateIndex
 CREATE INDEX "payments_checkout_id_idx" ON "payments"("checkout_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "payments_method_gateway_ref_key" ON "payments"("method", "gateway_ref");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "invoices_invoice_number_key" ON "invoices"("invoice_number");
@@ -1020,6 +1108,9 @@ CREATE INDEX "discount_code_usages_discount_code_id_idx" ON "discount_code_usage
 CREATE INDEX "discount_code_usages_user_id_idx" ON "discount_code_usages"("user_id");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "discount_code_usages_discount_code_id_checkout_id_key" ON "discount_code_usages"("discount_code_id", "checkout_id");
+
+-- CreateIndex
 CREATE INDEX "shipping_methods_is_active_idx" ON "shipping_methods"("is_active");
 
 -- CreateIndex
@@ -1077,25 +1168,28 @@ CREATE UNIQUE INDEX "reports_trackingCode_key" ON "reports"("trackingCode");
 CREATE INDEX "reports_status_idx" ON "reports"("status");
 
 -- CreateIndex
-CREATE INDEX "qna_productId_idx" ON "qna"("productId");
+CREATE INDEX "qna_productId_status_parentId_createdAt_idx" ON "qna"("productId", "status", "parentId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "qna_status_idx" ON "qna"("status");
+CREATE INDEX "qna_parentId_status_createdAt_idx" ON "qna"("parentId", "status", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "qna_parentId_idx" ON "qna"("parentId");
+CREATE INDEX "qna_store_id_status_parentId_idx" ON "qna"("store_id", "status", "parentId");
 
 -- CreateIndex
-CREATE INDEX "qna_createdAt_idx" ON "qna"("createdAt");
+CREATE INDEX "banners_is_active_starts_at_ends_at_idx" ON "banners"("is_active", "starts_at", "ends_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "seo_metadata_page_path_key" ON "seo_metadata"("page_path");
+
+-- CreateIndex
+CREATE INDEX "seo_metadata_show_in_footer_is_published_sort_order_idx" ON "seo_metadata"("show_in_footer", "is_published", "sort_order");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "site_settings_key_key" ON "site_settings"("key");
 
 -- CreateIndex
-CREATE INDEX "otp_codes_contact_idx" ON "otp_codes"("contact");
-
--- CreateIndex
-CREATE INDEX "otp_codes_expires_at_idx" ON "otp_codes"("expires_at");
+CREATE INDEX "site_settings_group_is_public_idx" ON "site_settings"("group", "is_public");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_AttributeDefinitionToCategory_AB_unique" ON "_AttributeDefinitionToCategory"("A", "B");
@@ -1128,16 +1222,25 @@ ALTER TABLE "products" ADD CONSTRAINT "products_brand_id_fkey" FOREIGN KEY ("bra
 ALTER TABLE "products" ADD CONSTRAINT "products_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "categories"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "products" ADD CONSTRAINT "products_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "product_variants" ADD CONSTRAINT "product_variants_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "discount_codes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "products" ADD CONSTRAINT "products_created_by_store_id_fkey" FOREIGN KEY ("created_by_store_id") REFERENCES "stores"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "product_variants" ADD CONSTRAINT "product_variants_color_id_fkey" FOREIGN KEY ("color_id") REFERENCES "color"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "product_variants" ADD CONSTRAINT "product_variants_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "offers" ADD CONSTRAINT "offers_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "offers" ADD CONSTRAINT "offers_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "offers" ADD CONSTRAINT "offers_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "offers" ADD CONSTRAINT "offers_discount_id_fkey" FOREIGN KEY ("discount_id") REFERENCES "discount_codes"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "variant_attribute_value" ADD CONSTRAINT "variant_attribute_value_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1158,13 +1261,10 @@ ALTER TABLE "product_images" ADD CONSTRAINT "product_images_ticket_message_id_fk
 ALTER TABLE "product_images" ADD CONSTRAINT "product_images_return_request_id_fkey" FOREIGN KEY ("return_request_id") REFERENCES "return_requests"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "cart_items" ADD CONSTRAINT "cart_items_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "cart_items" ADD CONSTRAINT "cart_items_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "cart_items" ADD CONSTRAINT "cart_items_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variants"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "cart_items" ADD CONSTRAINT "cart_items_offer_id_fkey" FOREIGN KEY ("offer_id") REFERENCES "offers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "addresses" ADD CONSTRAINT "addresses_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -1201,6 +1301,9 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_store_id_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_variant_id_fkey" FOREIGN KEY ("variant_id") REFERENCES "product_variants"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "order_items" ADD CONSTRAINT "order_items_offerId_fkey" FOREIGN KEY ("offerId") REFERENCES "offers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "checkouts" ADD CONSTRAINT "checkouts_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1275,6 +1378,9 @@ ALTER TABLE "bank_accounts" ADD CONSTRAINT "bank_accounts_wallet_id_fkey" FOREIG
 ALTER TABLE "discount_codes" ADD CONSTRAINT "discount_codes_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "discount_codes" ADD CONSTRAINT "discount_codes_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "discount_code_stores" ADD CONSTRAINT "discount_code_stores_discountCodeId_fkey" FOREIGN KEY ("discountCodeId") REFERENCES "discount_codes"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1318,6 +1424,9 @@ ALTER TABLE "qna" ADD CONSTRAINT "qna_productId_fkey" FOREIGN KEY ("productId") 
 
 -- AddForeignKey
 ALTER TABLE "qna" ADD CONSTRAINT "qna_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "qna" ADD CONSTRAINT "qna_store_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "_AttributeDefinitionToCategory" ADD CONSTRAINT "_AttributeDefinitionToCategory_A_fkey" FOREIGN KEY ("A") REFERENCES "attribute_definition"("id") ON DELETE CASCADE ON UPDATE CASCADE;

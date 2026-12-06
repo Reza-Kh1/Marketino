@@ -2,15 +2,22 @@
  * JwtStrategy - استراتژی احراز هویت JWT
  * توکن را از Cookie یا Header Authorization استخراج می‌کند
  */
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
+import Redis from 'ioredis';
+import { AUTH_USER_TTL_SEC, authUserKey } from '../auth.cache';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor(private readonly prisma: PrismaService) {
+  private readonly logger = new Logger(JwtStrategy.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: Redis
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         // اولویت اول: cookie به نام token
@@ -28,25 +35,28 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  /**
-   * اعتبارسنجی کاربر پس از استخراج توکن
-   * بررسی می‌کند کاربر وجود دارد و فعال است
-   */
-  async validate(payload: { sub: string; username: string }) {
-    const user = await this.prisma.user.findUnique({
+  async validate(payload: { sub: string }) {
+    const key = authUserKey(payload.sub);
+
+    try {
+      const hit = await this.redis.get(key);
+      if (hit) return JSON.parse(hit);
+    } catch (e) {
+      this.logger.warn(`auth cache read failed: ${(e as Error).message}`);
+    }
+
+    const u = await this.prisma.user.findUnique({
       where: { id: payload.sub },
+      select: {
+        id: true, username: true, email: true, role: true, isActive: true,
+        permissions: true, // tokenVersion: true  ← اختیاری، پایین توضیح داده شده
+        store: { select: { id: true, status: true, isActive: true } },
+      },
     });
+    if (!u) throw new UnauthorizedException('کاربر یافت نشد');
+    if (!u.isActive) throw new UnauthorizedException('حساب کاربری غیرفعال است');
 
-    if (!user) {
-      throw new UnauthorizedException('کاربر یافت نشد');
-    }
-
-    if (!user.isActive) {
-      throw new UnauthorizedException('حساب کاربری غیرفعال است');
-    }
-
-    // برگرداندن اطلاعات کاربر بدون password
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    this.redis.set(key, JSON.stringify(u), 'EX', AUTH_USER_TTL_SEC).catch(() => undefined);
+    return u;
   }
 }

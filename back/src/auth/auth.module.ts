@@ -13,6 +13,8 @@ import { EmailModule } from '@/email/email.module';
 import { EmailQueueModule } from '@/queues/email/email-queue.module';
 import { OtpRateService } from '@/queues/email/otp-rate.service';
 import { RedisModule } from '@/redis/redis.module';
+import { LoginAttemptService } from './login-attempt.service';
+import { PasswordService } from './password.service';
 
 @Module({
   imports: [
@@ -27,7 +29,7 @@ import { RedisModule } from '@/redis/redis.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, GoogleStrategy, OtpRateService],
-  exports: [AuthService, JwtModule],
+  providers: [AuthService, JwtStrategy, GoogleStrategy, OtpRateService, LoginAttemptService, PasswordService],
+  exports: [AuthService, JwtModule, PasswordService],
 })
 export class AuthModule { }

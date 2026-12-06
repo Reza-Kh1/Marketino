@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
   Delete,
+  Ip,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBody, ApiResponse } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
@@ -24,6 +25,8 @@ import {
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { clearAuthCookie, setAuthCookie } from './strategies/auth.cookie';
+import { Throttle } from '@nestjs/throttler';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -40,12 +43,7 @@ export class AuthController {
   @ApiBody({ type: RegisterDto })
   async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.register(dto);
-    res.cookie('token-marketino', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    setAuthCookie(res, result.token)
     return { success: true, user: result.user, token: result.token };
   }
 
@@ -53,18 +51,14 @@ export class AuthController {
    * ورود کاربر
    */
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login-email')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'ورود کاربر' })
   @ApiBody({ type: LoginDto })
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.login(dto);
-    res.cookie('token-marketino', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+  async login(@Body() dto: LoginDto, @Ip() ip: string, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.login(dto, ip);
+    setAuthCookie(res, result.token)
     return { success: true, user: result.user, token: result.token };
   }
 
@@ -75,12 +69,7 @@ export class AuthController {
   @ApiBody({ type: LoginDtoPhone })
   async loginPhone(@Body() dto: LoginDtoPhone, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.loginPhone(dto);
-    res.cookie('token-marketino', result.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
+    setAuthCookie(res, result.token)
     return { success: true, user: result.user, token: result.token };
   }
 
@@ -92,11 +81,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'خروج کاربر' })
   async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie('token-marketino', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-    });
+    clearAuthCookie(res)
     return { success: true, message: 'با موفقیت خارج شدید' };
   }
 
@@ -139,14 +124,7 @@ export class AuthController {
   async googleAuthRedirect(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const user = req.user as any;
     const token = this.authService['generateToken'](user);
-
-    res.cookie('token-marketino', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
-    });
-
+    setAuthCookie(res, token)
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
     return res.redirect(`${frontendUrl}/auth/callback?token=${token}`);
   }

@@ -3,6 +3,7 @@ import { getSiteSetting } from '@/lib/site-setting';
 import PageBackground from '@/components/page/PageBackground';
 import PageHero from '@/components/page/PageHero';
 import GuideClient from './GuideClient';
+import MaintenancePage from '../maintenance/page';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getSiteSetting('page.guide');
@@ -14,7 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GuidePage() {
   const data = await getSiteSetting('page.guide');
-  if (!data || !data.isPublic) return <div>صفحه یافت نشد</div>;
+
+  if (!data || data?.isPublic === false || !data?.value) {
+    return <MaintenancePage timerDate={data?.value.maintenanceTime} />
+  }
 
   return (
     <div className="min-h-screen relative overflow-hidden" dir="rtl">
@@ -23,11 +27,11 @@ export default async function GuidePage() {
         icon="ShoppingCart"
         title="راهنمای"
         titleAccent="خرید"
-        description={data.description}
+        description={data?.description}
         badgeText="راهنمای گام‌به‌گام"
         color="emerald"
       />
-      <GuideClient steps={data.value.steps || []} tips={data.value.tips || []} />
+      <GuideClient steps={data?.value.steps || []} tips={data?.value.tips || []} />
     </div>
   );
 }

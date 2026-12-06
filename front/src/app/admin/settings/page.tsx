@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Save, Loader2, Globe, Shield, ShoppingBag, Truck, Palette, Users, ChevronDown, CheckCircle } from 'lucide-react';
+import { Settings, Save, Loader2, Globe, Shield, ShoppingBag, Truck, Palette, Users, ChevronDown, CheckCircle, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { adminApi } from '@/lib/api';
 import ShippingSettings from '@/components/settings/ShippingSettings';
 import { toast } from 'sonner';
+import FooterSettingsForm from '@/components/settings/Footer';
 
 const SETTING_SECTIONS = [
   {
@@ -72,7 +73,14 @@ const SETTING_SECTIONS = [
 
 type FieldType = { key: string; label: string; type: string; placeholder?: string; step?: string; dir?: string; description?: string };
 
+
+/* ─── تب اضافه‌شده ─── */
+const CUSTOM_TABS = [
+  { id: 'footer', label: 'فوتر سایت', icon: Link2 },
+] as const;
+
 export default function AdminSettingsPage() {
+  const [activeCustomTab, setActiveCustomTab] = useState<string | null>(null);
   const [settings, setSettings] = useState<Record<string, any>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -80,16 +88,14 @@ export default function AdminSettingsPage() {
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['general']));
   const [debounceTimers, setDebounceTimers] = useState<Record<string, NodeJS.Timeout>>({});
 
-  useEffect(() => {
-    loadSettings();
-  }, []);
+  useEffect(() => { loadSettings(); }, []);
 
   const loadSettings = async () => {
     try {
       setLoading(true);
       const data = await adminApi.getSettings();
       setSettings(data);
-    } catch (err: any) {
+    } catch {
       toast.error('خطا در بارگذاری تنظیمات');
     } finally {
       setLoading(false);
@@ -206,88 +212,101 @@ export default function AdminSettingsPage() {
     );
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   return (
     <div>
+      {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
           <h2 className="text-2xl font-black">تنظیمات سایت</h2>
-          <p className="text-muted-foreground text-sm">مدیریت تنظیمات عمومی، فروش، ارسال و امنیت</p>
+          <p className="text-muted-foreground text-sm">
+            مدیریت تنظیمات عمومی، فروش، ارسال، امنیت و فوتر
+          </p>
         </div>
-        <button
-          onClick={saveAll}
-          disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-60"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'در حال ذخیره...' : 'ذخیره همه تغییرات'}
-        </button>
-      </div>
-
-      <div className="space-y-4">
-        {SETTING_SECTIONS.map((section, si) => (
-          <motion.div
-            key={section.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: si * 0.05 }}
-            className="bg-card border border-border rounded-2xl overflow-hidden"
+        {!activeCustomTab && (
+          <button
+            onClick={saveAll}
+            disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-60"
           >
-            <button
-              onClick={() => toggleSection(section.id)}
-              className="w-full flex items-center justify-between p-5 hover:bg-accent/50 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <section.icon className="w-5 h-5 text-primary" />
-                </div>
-                <span className="text-base font-bold">{section.label}</span>
-                <span className="text-xs text-muted-foreground">({section.fields.length} تنظیم)</span>
-              </div>
-              <ChevronDown className={cn(
-                'w-5 h-5 text-muted-foreground transition-transform duration-200',
-                expandedSections.has(section.id) && 'rotate-180',
-              )} />
-            </button>
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? 'در حال ذخیره...' : 'ذخیره همه تغییرات'}
+          </button>
+        )}
+      </div>
 
-            {expandedSections.has(section.id) && (
-              <div className="px-5 pb-5">
-                <div className="grid gap-5">
-                  {section.fields.map(field => (
-                    <div key={field.key} className="relative">
-                      {renderField(field)}
-                      {savedKeys.has(field.key) && (
-                        <span className="absolute -top-1 left-2 inline-flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">
-                          <CheckCircle className="w-3 h-3" /> ذخیره شد
-                        </span>
-                      )}
-                    </div>
-                  ))}
+      {/* ─── Custom Tabs (فوتر) ─── */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {CUSTOM_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeCustomTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveCustomTab(isActive ? null : tab.id)}
+              className={cn(
+                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all',
+                isActive
+                  ? 'bg-linear-to-r from-violet-500 to-indigo-600 text-white shadow-lg shadow-violet-500/30'
+                  : 'bg-card border border-border hover:bg-accent'
+              )}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ─── محتوای تب فعال ─── */}
+      {activeCustomTab === 'footer' ? (
+        <FooterSettingsForm />
+      ) : (
+        <div className="space-y-4">
+          {SETTING_SECTIONS.map((section, si) => (
+            <motion.div
+              key={section.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: si * 0.05 }}
+              className="bg-card border border-border rounded-2xl overflow-hidden"
+            >
+              <button
+                onClick={() => toggleSection(section.id)}
+                className="w-full flex items-center justify-between p-5 hover:bg-accent/50 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <section.icon className="w-5 h-5 text-primary" />
+                  </div>
+                  <span className="text-base font-bold">{section.label}</span>
+                  <span className="text-xs text-muted-foreground">({section.fields.length} تنظیم)</span>
                 </div>
-              </div>
-            )}
-          </motion.div>
-        ))}
-      </div>
-      <ShippingSettings />
-      {/* Bottom save button */}
-      <div className="mt-8 flex justify-end">
-        <button
-          onClick={saveAll}
-          disabled={saving}
-          className="flex items-center gap-2 px-8 py-3 rounded-xl bg-primary text-primary-foreground text-base font-bold hover:opacity-90 transition-opacity disabled:opacity-60 shadow-lg shadow-primary/25"
-        >
-          {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          {saving ? 'در حال ذخیره...' : 'ذخیره تمام تنظیمات'}
-        </button>
-      </div>
+                <ChevronDown className={cn(
+                  'w-5 h-5 text-muted-foreground transition-transform duration-200',
+                  expandedSections.has(section.id) && 'rotate-180',
+                )} />
+              </button>
+
+              {expandedSections.has(section.id) && (
+                <div className="px-5 pb-5">
+                  <div className="grid gap-5">
+                    {section.fields.map(field => (
+                      <div key={field.key} className="relative">
+                        {renderField(field)}
+                        {savedKeys.has(field.key) && (
+                          <span className="absolute -top-1 left-2 inline-flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">
+                            <CheckCircle className="w-3 h-3" /> ذخیره شد
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

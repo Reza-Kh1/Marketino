@@ -125,6 +125,9 @@ model Store {
   orderItems           OrderItem[]
   discountCodeStores   DiscountCodeStore[]
   storeShippingMethods StoreShippingMethod[]
+  offers               Offer[]
+  discountCodes        DiscountCode[]
+  qnas                 Qna[]
 
   @@index([isActive, isVerified])
   @@index([isActive, isVerified, name])
@@ -197,9 +200,24 @@ model Brand {
 }
 
 model Product {
-  id              String           @id @default(uuid())
+  id         String  @id @default(uuid())
+  categoryId String  @map("category_id")
+  brandId    String? @map("brand_id")
+
+  slug        String  @unique @map("slug")
+  title       String  @map("title")
+  metaTitle   String? @map("meta_title")
+  content     Json?   @map("content")
+  description String  @map("description")
+
+  gtin             String? @unique // بارکد؛ ضد تکرار محصول
+  createdByStoreId String? @map("created_by_store_id") // اولین فروشنده‌ای که ثبت کرد
+  offerCount       Int     @default(0) @map("offer_count")
+  inStock          Boolean @default(false) @map("in_stock")
+  bestOfferId      String? @map("best_offer_id") // Buy Box (بدون relation → بدون چرخه)
+
   originalPrice   Decimal?         @map("original_price") @db.Decimal(12, 2)
-  minPrice        Decimal?         @map("min_Price") @db.Decimal(12, 2)
+  minPrice        Decimal?         @map("min_price") @db.Decimal(12, 2)
   discountPercent String?          @map("discount_percent")
   condition       ProductCondition @default(new)
   status          ProductStatus    @default(pending)
@@ -213,16 +231,7 @@ model Product {
   productTable    Json?            @map("product_table")
   createdAt       DateTime         @default(now()) @map("created_at")
   updatedAt       DateTime         @updatedAt @map("updated_at")
-  categoryId      String           @map("category_id")
-  brandId         String?          @map("brand_id")
-  storeId         String           @map("store_id")
-  title           String           @map("title")
-  slug            String           @unique @map("slug")
-  metaTitle       String?          @map("meta_title")
-  content         Json?            @map("content")
-  description     String           @map("description")
 
-  cartItems     CartItem[]
   orderItems    OrderItem[]
   images        ProductImage[]
   variants      ProductVariant[]
@@ -231,9 +240,9 @@ model Product {
   reviews       Review[]
   wishlistItems WishlistItem[]
   qnas          Qna[]
-  store         Store            @relation(fields: [storeId], references: [id])
+  store         Store?           @relation(fields: [createdByStoreId], references: [id])
+  offers        Offer[]
 
-  @@index([storeId])
   @@index([categoryId])
   @@index([status])
   @@index([isFeatured])
@@ -241,34 +250,62 @@ model Product {
   @@index([saleCount])
   @@index([rating])
   @@index([updatedAt])
+  @@index([status, categoryId, inStock, minPrice])
+  @@index([status, inStock, saleCount])
   @@map("products")
 }
 
 model ProductVariant {
-  id         String  @id @default(uuid())
-  discountId String? @map("discount_id")
-  productId  String  @map("product_id")
-  colorId    String? @map("color_id")
+  id        String  @id @default(uuid())
+  colorId   String? @map("color_id")
+  name      String  @map("name")
+  image     String? @map("image")
+  productId String  @map("product_id")
 
-  sku       String?  @unique @map("sku")
-  price     Decimal? @map("price") @db.Decimal(12, 2)
-  quantity  Int      @default(0) @map("quantity")
-  image     String?  @map("image")
-  saleCount Int      @default(0) @map("sale_count")
-  name      String   @map("name")
+  variantKey String  @map("variant_key") // sha1(colorId|attrId=value;...مرتب)
+  offers     Offer[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
-  attributes VariantAttributeValue[]
-  discount   DiscountCode?           @relation(fields: [discountId], references: [id], onDelete: SetNull)
-  color      Color?                  @relation(fields: [colorId], references: [id], onDelete: SetNull)
-  product    Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
+  attributes     VariantAttributeValue[]
+  color          Color?                  @relation(fields: [colorId], references: [id], onDelete: SetNull)
+  product        Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
 
+  @@unique([productId, variantKey])
   @@index([productId])
   @@map("product_variants")
+}
+
+model Offer {
+  id        String @id @default(uuid())
+  productId String @map("product_id") // denormalized؛ کوئری بدون join
+  variantId String @map("variant_id")
+  storeId   String @map("store_id")
+
+  sellerSku      String?     @map("seller_sku")
+  price          Decimal     @db.Decimal(12, 2)
+  effectivePrice Decimal     @map("effective_price") @db.Decimal(12, 2)
+  quantity       Int         @default(0)
+  saleCount      Int         @default(0) @map("sale_count")
+  status         OfferStatus @default(active)
+  discountId     String?     @map("discount_id")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  product    Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  store      Store          @relation(fields: [storeId], references: [id])
+  discount   DiscountCode?  @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([variantId, storeId])
+  @@index([productId, status, effectivePrice])
+  @@index([storeId, status])
+  @@index([discountId])
+  @@map("offers")
 }
 
 model AttributeDefinition {
@@ -333,21 +370,19 @@ model ProductImage {
 }
 
 model CartItem {
-  id        String @id @default(uuid())
-  userId    String @map("user_id")
-  productId String @map("product_id")
-  variantId String @map("variant_id")
+  id      String @id @default(uuid())
+  userId  String @map("user_id")
+  offerId String @map("offer_id")
 
   quantity Int @default(1)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  product Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, variantId])
+  @@unique([userId, offerId])
   @@index([userId])
   @@map("cart_items")
 }
@@ -362,7 +397,7 @@ model Address {
   phone      String
   provinceId String
   address    String
-  postalCode String? @map("postal_code")
+  postalCode String  @map("postal_code")
   isDefault  Boolean @default(false) @map("is_default")
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -389,9 +424,9 @@ model Order {
   totalPrice       Decimal     @map("total_price") @db.Decimal(13, 2)
   discountAmount   Decimal     @default(0) @map("discount_amount") @db.Decimal(12, 2)
   note             String?     @map("note")
-  trackingCode     String?     @map("tracking_code")
   taxAmount        Decimal     @default(0) @map("tax_amount") @db.Decimal(12, 2)
   storeName        String      @map("store_name")
+  payoutAmount     Decimal     @default(0) @map("payout_amount") @db.Decimal(13, 2) // خالص فروشنده، ذخیره شود
 
   checkoutId            String  @map("checkout_id")
   storeId               String  @map("store_id")
@@ -425,7 +460,9 @@ model Order {
 }
 
 model OrderItem {
-  id            String   @id @default(uuid())
+  id      String  @id @default(uuid())
+  offerId String?
+
   sku           String   @map("sku")
   price         Decimal  @map("price") @db.Decimal(12, 2)
   originalPrice Decimal? @map("original_price") @db.Decimal(12, 2)
@@ -449,6 +486,7 @@ model OrderItem {
   store       Store          @relation(fields: [storeId], references: [id])
   variant     ProductVariant @relation(fields: [variantId], references: [id])
   returnItems ReturnItem[]
+  offer       Offer?         @relation(fields: [offerId], references: [id])
 
   @@index([orderId])
   @@index([storeId])
@@ -457,13 +495,15 @@ model OrderItem {
 }
 
 model Checkout {
-  id               String          @id @default(uuid())
-  checkoutNumber   String          @unique @map("checkout_number")
-  commissionAmount Decimal         @default(0) @map("commission_amount") @db.Decimal(13, 2)
-  salesProfit      Decimal         @default(0) @map("sales_profit") @db.Decimal(13, 2)
-  totalAmount      Decimal         @map("total_amount") @db.Decimal(13, 2)
-  discountAmount   Decimal         @default(0) @map("discount_amount") @db.Decimal(13, 2)
-  taxAmount        Decimal         @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  id               String  @id @default(uuid())
+  checkoutNumber   String  @unique @map("checkout_number")
+  commissionAmount Decimal @default(0) @map("commission_amount") @db.Decimal(13, 2)
+  salesProfit      Decimal @default(0) @map("sales_profit") @db.Decimal(13, 2)
+  totalAmount      Decimal @map("total_amount") @db.Decimal(13, 2)
+  discountAmount   Decimal @default(0) @map("discount_amount") @db.Decimal(13, 2)
+  taxAmount        Decimal @default(0) @map("tax_amount") @db.Decimal(13, 2)
+  idempotencyKey   String? @map("idempotency_key")
+
   discountStatus   StatusDiscount? @map("discount_status")
   status           OrderStatus     @default(pending) @map("status")
   paymentStatus    PaymentStatus   @default(pending) @map("payment_status")
@@ -488,6 +528,7 @@ model Checkout {
   orders   Order[]
   payments Payment[]
 
+  @@unique([userId, idempotencyKey])
   @@index([userId])
   @@index([paymentStatus, status, createdAt])
   @@map("checkouts")
@@ -495,11 +536,11 @@ model Checkout {
 
 model Payment {
   id           String        @id @default(uuid())
-  amount       Decimal       @db.Decimal(12, 2)
-  method       PaymentMethod
-  status       PaymentStatus @default(pending)
+  authority    String?       @unique @map("authority")
+  amount       Decimal       @map("amount") @db.Decimal(12, 2)
+  method       PaymentMethod @map("method")
+  status       PaymentStatus @default(pending) @map("status")
   gatewayRef   String?       @map("gateway_ref")
-  authority    String?
   errorMessage String?       @map("error_message")
 
   checkoutId String    @map("checkout_id")
@@ -508,6 +549,7 @@ model Payment {
 
   checkout Checkout @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
 
+  @@unique([method, gatewayRef])
   @@index([checkoutId])
   @@map("payments")
 }
@@ -738,6 +780,7 @@ model DiscountCode {
   type           DiscountType   @default(percentage) @map("type")
 
   userId    String?  @map("user_id")
+  storeId   String?  @map("store_id")
   startsAt  DateTime @map("starts_at")
   endsAt    DateTime @map("ends_at")
   createdAt DateTime @default(now()) @map("created_at")
@@ -745,11 +788,11 @@ model DiscountCode {
 
   usages             DiscountCodeUsage[]
   user               User?               @relation("DiscountCodeCreator", fields: [userId], references: [id])
+  store              Store?              @relation(fields: [storeId], references: [id])
   orders             Order[]
-  productVariants    ProductVariant[]
+  offers             Offer[]
   checkouts          Checkout[]
   discountCodeStores DiscountCodeStore[]
-
   @@index([userId])
   @@map("discount_codes")
 }
@@ -768,12 +811,14 @@ model DiscountCodeStore {
 
 model DiscountCodeUsage {
   id             String       @id @default(uuid())
+  checkoutId     String       @map("checkout_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   discountCodeId String       @map("discount_code_id")
   userId         String       @map("user_id")
   discountCode   DiscountCode @relation(fields: [discountCodeId], references: [id], onDelete: Cascade)
   amount         Decimal      @db.Decimal(12, 2)
 
+  @@unique([discountCodeId, checkoutId])
   @@index([discountCodeId])
   @@index([userId])
   @@map("discount_code_usages")
@@ -922,25 +967,29 @@ model Reports {
 }
 
 model Qna {
-  id        String         @id @default(uuid())
-  content   String
-  role      UserRole       @default(buyer)
-  status    ReviewApproval @default(pending)
+  id        String  @id @default(uuid())
+  storeId   String? @map("store_id")
+  productId String
   userId    String
   parentId  String?
-  productId String
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+
+  content     String
+  role        UserRole       @default(buyer)
+  status      ReviewApproval @default(pending)
+  answerCount Int            @default(0) @map("answer_count") // روی ردیف پرسش
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  answeredAt  DateTime?      @map("answered_at")
 
   parent  Qna?    @relation("QnaReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies Qna[]   @relation("QnaReplies")
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   sender  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
 
-  @@index([productId])
-  @@index([status])
-  @@index([parentId])
-  @@index([createdAt])
+  @@index([productId, status, parentId, createdAt])
+  @@index([parentId, status, createdAt])
+  @@index([storeId, status, parentId])
   @@map("qna")
 }
 
@@ -1109,6 +1158,12 @@ enum ReturnStatus {
   item_received
   refunded
   closed
+}
+
+enum OfferStatus {
+  active
+  inactive
+  suspended
 }
 
 enum RefundMethod {

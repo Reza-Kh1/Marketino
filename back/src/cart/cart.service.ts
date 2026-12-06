@@ -128,22 +128,30 @@ export class CartService {
    * اضافه کردن محصول به سبد خرید
    */
   async addItem(userId: string, dto: AddToCartDto) {
-    const product = await this.prisma.product.findUnique({ where: { id: dto.productId } });
-    if (!product || product.status !== 'approved') throw new NotFoundException('محصول یافت نشد');
-
-    // Get default variant for stock check
-    const variant = await this.prisma.productVariant.findUnique({
-      where: { id: dto.variantId },
+    const qty = dto.quantity ?? 1;
+    const offer = await this.prisma.offer.findFirst({
+      where: {
+        id: dto.offerId, status: 'active', quantity: { gt: 0 },
+        product: { status: 'approved' }, store: { isActive: true }
+      },
+      select: { id: true, quantity: true },
     });
-    if (!variant) throw new NotFoundException('محصول تنوع ندارد');
-    if (variant.quantity < 1) throw new BadRequestException('محصول ناموجود است');
+    if (!offer) throw new NotFoundException('این پیشنهاد در دسترس نیست');
 
-    const addQty = dto.quantity || 1;
+    // upsert اتمیک + سقف موجودی در یک کوئری
+    await this.prisma.$executeRaw`
+    INSERT INTO cart_items (id, user_id, offer_id, quantity, created_at, updated_at)
+    VALUES (gen_random_uuid()::text, ${userId}, ${offer.id}, LEAST(${qty}::int, ${offer.quantity}::int), now(), now())
+    ON CONFLICT (user_id, offer_id)
+    DO UPDATE SET quantity = LEAST(cart_items.quantity + ${qty}::int, ${offer.quantity}::int), updated_at = now()`;
+    return { success: true };
+  }
 
-    await this.prisma.cartItem.create({
-      data: { userId, productId: dto.productId, variantId: variant.id, quantity: addQty }
-    });
-    return { success: true }
+  // مالکیت داخل where برای update/remove
+  async removeItem(userId: string, id: string) {
+    const r = await this.prisma.cartItem.deleteMany({ where: { id, userId } });
+    if (!r.count) throw new NotFoundException('آیتم یافت نشد');
+    return { success: true };
   }
 
   /**
@@ -172,14 +180,6 @@ export class CartService {
     return { suceess: true }
   }
 
-  /**
-   * حذف یک آیتم از سبد خرید (با productId)
-   */
-  async removeItem(id: string) {
-    const item = await this.prisma.cartItem.delete({ where: { id } });
-    if (!item) throw new NotFoundException('آیتم در سبد خرید یافت نشد');
-    return { success: true }
-  }
 
   /**
    * خالی کردن کامل سبد خرید

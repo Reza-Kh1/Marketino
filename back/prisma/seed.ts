@@ -1,5 +1,4 @@
-import { PrismaClient, UserRole, StoreStatus, ProductCondition, ProductStatus, StatusDiscount, DiscountType, ImageUseCase, ReviewApproval, Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import { PrismaClient, UserRole, StoreStatus, ProductCondition, ProductStatus, StatusDiscount, DiscountType, ImageUseCase, ReviewApproval, Prisma, OfferStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -450,7 +449,7 @@ async function main() {
       isFeatured: true,
       categoryId: catMobile.id,
       brandId: brands[0].id,
-      storeId: store1.id,
+      createdByStoreId: store1.id,
       rating: 4.5,
       reviewCount: 3,
       saleCount: 28,
@@ -469,7 +468,7 @@ async function main() {
       status: ProductStatus.approved,
       categoryId: catAccessories.id,
       brandId: brands[1].id,
-      storeId: store1.id,
+      createdByStoreId: store1.id,
       rating: 4.3,
       reviewCount: 3,
       saleCount: 67,
@@ -487,7 +486,7 @@ async function main() {
       status: ProductStatus.approved,
       categoryId: catAccessories.id,
       brandId: brands[1].id,
-      storeId: store1.id,
+      createdByStoreId: store1.id,
       rating: 4.7,
       reviewCount: 3,
       saleCount: 112,
@@ -508,7 +507,7 @@ async function main() {
       isFeatured: true,
       categoryId: catCookware.id,
       brandId: brands[15].id,
-      storeId: store2.id,
+      createdByStoreId: store2.id,
       rating: 4.6,
       reviewCount: 3,
       saleCount: 19,
@@ -526,7 +525,7 @@ async function main() {
       status: ProductStatus.approved,
       categoryId: catKitchen.id,
       brandId: brands[16].id,
-      storeId: store2.id,
+      createdByStoreId: store2.id,
       rating: 4.4,
       reviewCount: 3,
       saleCount: 41,
@@ -545,7 +544,7 @@ async function main() {
       status: ProductStatus.approved,
       categoryId: catMen.id,
       brandId: brands[10].id,
-      storeId: store2.id,
+      createdByStoreId: store2.id,
       rating: 4.8,
       reviewCount: 3,
       saleCount: 23,
@@ -556,17 +555,32 @@ async function main() {
   console.log('Created 6 products');
 
   // ==================== PRODUCT VARIANTS + ATTRIBUTE VALUES ====================
-  async function createVariant(productId: string, name: string, price: number, quantity: number, colorId: string | null, attrs: { attrId: string; value: string }[]) {
+  async function createVariant(
+    productId: string,
+    storeId: string,
+    name: string,
+    price: number,
+    quantity: number,
+    colorId: string | null,
+    attrs: { attrId: string; value: string }[],
+    discountId?: string,
+  ) {
+    // variantKey باید بر اساس colorId + attributeها ساخته شود (همان منطق برنامه اصلی)
+    const attrKey = attrs
+      .map((a) => `${a.attrId}=${a.value}`)
+      .sort()
+      .join(';');
+    const variantKey = `${colorId ?? 'none'}|${attrKey}`;
+
     const variant = await prisma.productVariant.create({
       data: {
         productId,
         name,
-        price,
-        quantity,
         colorId,
-        sku: `SKU-${randomUUID().slice(0, 8).toUpperCase()}`,
+        variantKey,
       },
     });
+
     for (const a of attrs) {
       await prisma.variantAttributeValue.create({
         data: {
@@ -576,52 +590,68 @@ async function main() {
         },
       });
     }
+
+    // ✅ ساخت Offer برای فروشنده (به جای price/quantity در variant)
+    await prisma.offer.create({
+      data: {
+        productId,
+        variantId: variant.id,
+        storeId,
+        price,
+        effectivePrice: price,
+        quantity,
+        status: OfferStatus.active,
+        discountId: discountId ?? null,
+      },
+    });
+
     return variant;
   }
 
   // Product 1 variants
-  await createVariant(product1.id, 'مشکی - ۱۲۸ گیگ', 17200000, 15, colors[0].id, [
+  await createVariant(product1.id, store1.id, 'مشکی - ۱۲۸ گیگ', 17200000, 15, colors[0].id, [
     { attrId: attrCapacity.id, value: '۱۲۸ گیگابایت' },
     { attrId: attrWarranty.id, value: '۱۸ ماه گارانتی' },
   ]);
-  await createVariant(product1.id, 'آبی - ۲۵۶ گیگ', 18900000, 8, colors[3].id, [
+
+  await createVariant(product1.id, store1.id, 'آبی - ۲۵۶ گیگ', 18900000, 8, colors[3].id, [
     { attrId: attrCapacity.id, value: '۲۵۶ گیگابایت' },
     { attrId: attrWarranty.id, value: '۱۸ ماه گارانتی' },
   ]);
 
-  // Product 2
-  await createVariant(product2.id, 'سفید', 1290000, 40, colors[1].id, [
+  // Product 2 (store1)
+  await createVariant(product2.id, store1.id, 'سفید', 1290000, 40, colors[1].id, [
     { attrId: attrWarranty.id, value: '۱۲ ماه گارانتی' },
   ]);
-  await createVariant(product2.id, 'مشکی', 1290000, 35, colors[0].id, [
+  await createVariant(product2.id, store1.id, 'مشکی', 1290000, 35, colors[0].id, [
     { attrId: attrWarranty.id, value: '۱۲ ماه گارانتی' },
   ]);
 
-  // Product 3
-  await createVariant(product3.id, 'سفید', 790000, 60, colors[1].id, [
+  // Product 3 (store1)
+  await createVariant(product3.id, store1.id, 'سفید', 790000, 60, colors[1].id, [
     { attrId: attrWarranty.id, value: '۶ ماه گارانتی' },
   ]);
 
-  // Product 4
-  await createVariant(product4.id, 'استیل براق', 3850000, 12, colors[12].id, [
+  // Product 4 (store2)
+  await createVariant(product4.id, store2.id, 'استیل براق', 3850000, 12, colors[12].id, [
     { attrId: attrMaterial.id, value: 'استیل ضدزنگ' },
     { attrId: attrCapacity.id, value: '۸ پارچه' },
     { attrId: attrWarranty.id, value: '۲۴ ماه گارانتی' },
   ]);
 
-  // Product 5
-  await createVariant(product5.id, 'استیل', 1490000, 25, colors[12].id, [
+  // Product 5 (store2)
+  await createVariant(product5.id, store2.id, 'استیل', 1490000, 25, colors[12].id, [
     { attrId: attrMaterial.id, value: 'استیل' },
     { attrId: attrCapacity.id, value: '۱.۷ لیتر' },
     { attrId: attrWarranty.id, value: '۱۲ ماه گارانتی' },
   ]);
 
-  // Product 6
-  await createVariant(product6.id, 'سفید - سایز L', 2590000, 18, colors[1].id, [
+  // Product 6 (store2)
+  await createVariant(product6.id, store2.id, 'سفید - سایز L', 2590000, 18, colors[1].id, [
     { attrId: attrSize.id, value: 'L' },
     { attrId: attrMaterial.id, value: 'پنبه' },
   ]);
-  await createVariant(product6.id, 'آبی - سایز M', 2590000, 14, colors[3].id, [
+  await createVariant(product6.id, store2.id, 'آبی - سایز M', 2590000, 14, colors[3].id, [
     { attrId: attrSize.id, value: 'M' },
     { attrId: attrMaterial.id, value: 'پنبه' },
   ]);
@@ -702,7 +732,7 @@ async function main() {
         content: 'بله، گارانتی رسمی شرکت ارائه می‌شود.',
         role: UserRole.seller,
         status: ReviewApproval.approved,
-        userId: product.storeId === store1.id ? seller1.id : seller2.id,
+        userId: product.createdByStoreId === store1.id ? seller1.id : seller2.id,
         productId: product.id,
         parentId: q1.id,
       },
@@ -752,18 +782,46 @@ async function main() {
   });
 
   // Link one variant of each store to a discount
-  const variantsStore1 = await prisma.productVariant.findMany({ where: { product: { storeId: store1.id } }, take: 1 });
-  if (variantsStore1[0]) {
-    await prisma.productVariant.update({
-      where: { id: variantsStore1[0].id },
+
+  const offersStore1 = await prisma.offer.findMany({
+    where: { storeId: store1.id },
+    take: 1,
+  });
+  if (offersStore1[0]) {
+    await prisma.offer.update({
+      where: { id: offersStore1[0].id },
       data: { discountId: discount1.id },
     });
   }
-  const variantsStore2 = await prisma.productVariant.findMany({ where: { product: { storeId: store2.id } }, take: 1 });
-  if (variantsStore2[0]) {
-    await prisma.productVariant.update({
-      where: { id: variantsStore2[0].id },
+
+  const offersStore2 = await prisma.offer.findMany({
+    where: { storeId: store2.id },
+    take: 1,
+  });
+  if (offersStore2[0]) {
+    await prisma.offer.update({
+      where: { id: offersStore2[0].id },
       data: { discountId: discount2.id },
+    });
+  }
+  for (const product of products) {
+    const offers = await prisma.offer.findMany({
+      where: { productId: product.id, status: OfferStatus.active },
+      select: { effectivePrice: true, quantity: true },
+    });
+    const minPrice = offers.length
+      ? offers.reduce((min, o) => (o.effectivePrice.lt(min) ? o.effectivePrice : min), offers[0].effectivePrice)
+      : null;
+    const inStock = offers.some((o) => o.quantity > 0);
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: {
+        minPrice,
+        inStock,
+        offerCount: offers.length,
+        // bestOfferId را می‌توانید بعداً با منطق Buy Box پر کنید
+      },
     });
   }
 
@@ -946,6 +1004,111 @@ async function main() {
           { q: 'ساعت کاری پشتیبانی چیست؟', a: 'شنبه تا پنجشنبه ۹ صبح تا ۹ شب.', cat: 'پشتیبانی' },
         ],
       },
+    }, {
+      key: 'footer.brand',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        icon: 'Store',
+        name: 'بازارچه',
+        tagline: 'خرید مطمئن، سریع و آسان',
+        description:
+          'بازار آنلاین خرید و فروش کالا با هزاران محصول از بهترین فروشندگان. تجربه یک خرید حرفه‌ای، سریع و مطمئن.',
+        href: '/',
+      } as Prisma.InputJsonValue,
+    }, {
+      key: 'footer.contact',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        address: 'تهران، خیابان ولیعصر، مرکز تجارت الکترونیک',
+        phone: '۰۲۱-۴۱۰۰۲۰۰۰',
+        email: 'support@bazarche.ir',
+      } as Prisma.InputJsonValue,
+    }, {
+      key: 'footer.social',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        items: [
+          { icon: 'Instagram', label: 'اینستاگرام', href: 'https://instagram.com/bazarche', color: 'instagram' },
+          { icon: 'Twitter', label: 'توییتر (X)', href: 'https://x.com/bazarche', color: 'twitter' },
+          { icon: 'Linkedin', label: 'لینکدین', href: 'https://linkedin.com/company/bazarche', color: 'linkedin' },
+          { icon: 'Send', label: 'تلگرام', href: 'https://t.me/bazarche', color: 'telegram' },
+        ],
+      } as Prisma.InputJsonValue,
+    }, {
+      key: 'footer.sections',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        items: [
+          {
+            title: 'خدمات مشتریان',
+            links: [
+              { label: 'سوالات متداول', href: '/faq' },
+              { label: 'راهنمای خرید', href: '/guide' },
+              { label: 'رویه بازگشت کالا', href: '/returns' },
+              { label: 'گزارش تخلف', href: '/report' },
+            ],
+          },
+          {
+            title: 'بازارچه',
+            links: [
+              { label: 'درباره ما', href: '/about' },
+              { label: 'تماس با ما', href: '/contact' },
+              { label: 'قوانین و مقررات', href: '/terms' },
+              { label: 'فروشنده شوید', href: '/register/store' },
+            ],
+          },
+          {
+            title: 'محصولات',
+            links: [
+              { label: 'همه محصولات', href: '/products' },
+              { label: 'تخفیف‌ها', href: '/products?discount=1' },
+              { label: 'جدیدترین‌ها', href: '/products?sort=newest' },
+              { label: 'پرفروش‌ترین‌ها', href: '/products?sort=best-seller' },
+            ],
+          },
+        ],
+      } as Prisma.InputJsonValue,
+    },
+    {
+      key: 'footer.trust',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        items: [
+          { icon: 'Shield', label: 'پرداخت امن', desc: 'درگاه امن شاپرک', color: 'emerald' },
+          { icon: 'Truck', label: 'ارسال سریع', desc: 'تحویل زیر ۴۸ ساعت', color: 'cyan' },
+          { icon: 'RefreshCw', label: 'ضمانت بازگشت', desc: 'تا ۷ روز مهلت بازگشت', color: 'violet' },
+          { icon: 'Headphones', label: 'پشتیبانی ۲۴/۷', desc: 'پاسخگویی شبانه‌روزی', color: 'amber' },
+        ],
+      } as Prisma.InputJsonValue,
+    },
+    {
+      key: 'footer.bottom',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        copyright: 'تمامی حقوق محفوظ است',
+        links: [
+          { label: 'قوانین', href: '/terms' },
+          { label: 'حریم خصوصی', href: '/privacy' },
+          { label: 'تماس', href: '/contact' },
+        ],
+      } as Prisma.InputJsonValue,
+    },
+    {
+      key: 'footer.seo',
+      group: 'footer',
+      isPublic: true,
+      value: {
+        title: 'بازارچه | بازار آنلاین خرید و فروش کالا',
+        description:
+          'بازارچه، بازار آنلاین خرید و فروش کالا با هزاران محصول از بهترین فروشندگان. خرید مطمئن، سریع و آسان با ضمانت اصالت کالا.',
+        keywords: 'بازارچه، خرید آنلاین، فروشگاه اینترنتی، خرید مطمئن، فروشندگان معتبر',
+      } as Prisma.InputJsonValue,
     },
   ];
 

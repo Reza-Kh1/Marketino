@@ -12,7 +12,7 @@ export class AddToCartDto {
 
   @ApiProperty({ description: 'شناسه ویژگی محصول' })
   @IsString()
-  variantId!: string;
+  offerId!: string;
 
   @ApiPropertyOptional({ description: 'تعداد', default: 1 })
   @IsOptional()

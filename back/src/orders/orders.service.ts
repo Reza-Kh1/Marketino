@@ -1,7 +1,7 @@
 
 import { EmailService } from "@/email/email.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AdminMarkPaymentDto, CheckoutItemDto, CreateCheckoutDto, SearchCheckouts, SearchOrders, UpdateCheckoutDto, updateStoreOrderDto } from "./dto/order.dto";
 import { OrderStatus, PaymentMethod, PaymentStatus, Prisma, UserRole } from "@prisma/client";
@@ -333,125 +333,187 @@ export class OrdersService {
         }
     }
 
-    async createCheckout(userId: string, body: CreateCheckoutDto) {
-        const { address, checkout, stores } = await this.calculateCheckout(userId, body);
-        this.validateCheckoutResult(checkout, stores, address);
-        const returnGraceDays = Number(this.configService.get('return.returnGraceDays')) || 2
-        const dayMS = Number(this.configService.get('return.dayMS')) || 86_400_000
-        const returnGraceDefualt = Number(this.configService.get('return.returnGraceDefualt')) || 7
+    private async reserveStock(tx: Prisma.TransactionClient, lines: { offerId: string; qty: number; price: string }[]) {
+        const s = [...lines].sort((a, b) => a.offerId.localeCompare(b.offerId)); // ترتیب ثابت → بدون deadlock
+        const ids = s.map(l => l.offerId), qty = s.map(l => l.qty), prices = s.map(l => l.price);
+        const done = await tx.$queryRaw<{ id: string }[]>`
+    WITH locked AS (SELECT id FROM offers WHERE id = ANY(${ids}::text[]) ORDER BY id FOR UPDATE)
+    UPDATE offers o
+       SET quantity = o.quantity - v.qty, sale_count = o.sale_count + v.qty, updated_at = now()
+      FROM (SELECT unnest(${ids}::text[]) AS id, unnest(${qty}::int[]) AS qty,
+                   unnest(${prices}::numeric[]) AS price) v, locked
+     WHERE o.id = v.id AND o.id = locked.id
+       AND o.status = 'active' AND o.quantity >= v.qty
+       AND o.price = v.price                      -- قیمت بین محاسبه و رزرو عوض نشده باشد
+    RETURNING o.id`;
+        if (done.length !== s.length)
+            throw new ConflictException({ code: 'STOCK_OR_PRICE_CHANGED', message: 'موجودی یا قیمت تغییر کرده؛ سبد را بازبینی کنید' });
+    }
 
-        // return {
-        //     address,
-        //     checkout, stores
-        // }
-        return this.prisma.$transaction(async (tx) => {
-            const createdCheckout = await tx.checkout.create({
-                data: {
-                    checkoutNumber: this.generateCheckoutNumber(),
-                    commissionAmount: checkout.commissionAmount,
-                    salesProfit: checkout.salesProfit,
-                    totalAmount: checkout.totalAmount,
-                    discountAmount: checkout.commissionDiscountAmount || checkout.discountAmount,
-                    taxAmount: checkout.taxAmount,
-                    discountStatus: checkout.discountType,
-                    shippingName: address.fullName,
-                    shippingPhone: address.phone,
-                    shippingCity: address.city?.name,
-                    shippingProvince: address.province?.name,
-                    shippingAddress: address.address,
-                    shippingPostal: address.postalCode,
-                    discountId: checkout.discountCodeId || null,
-                    userId,
-                    addressId: address.id,
-                },
-            });
-            const createdOrders = [] as any;
-            for (const store of stores) {
-                const windrowCustom = new Date(Date.now() + Number(returnGraceDays + store.estimatedDays) * dayMS)
-                const windrowDefualt = new Date(Date.now() + returnGraceDefualt * dayMS)
-                const order = await tx.order.create({
-                    data: {
-                        orderNumber: this.generateCheckoutNumber(),
-                        status: 'pending',
-                        shippingCost: store.shippingCost,
-                        shippingName: store.shippingName,
-                        storeName: store.storeName,
-                        commission: store.commission,
-                        returnDeadline: store.estimatedDays ? windrowCustom : windrowDefualt,
-                        commissionAmount: store.commissionAmount,
-                        subtotal: store.subtotal,
-                        totalPrice: store.totalPrice,
-                        discountAmount: store.discountAmount,
-                        note: store.note || null,
-                        checkoutId: createdCheckout.id,
-                        storeId: store.storeId,
-                        userId,
-                        storeShippingMethodId: store.shippingId || null,
-                        discountCodeId: store.discountCodeId || null,
-                        taxAmount: store.taxAmount,
-                        items: {
-                            create: store.orderItems.map((item) => ({
-                                sku: item.sku,
-                                name: item.name,
-                                price: item.price,
-                                originalPrice: item.originalPrice,
-                                total: item.total,
-                                quantity: item.quantity,
-                                returnedQty: item.returnedQty ?? 0,
-                                attributes: item.attributes ?? null,
-                                colorName: item.colorName ?? null,
-                                colorHex: item.colorHex ?? null,
-                                productId: item.productId,
-                                storeId: item.storeId,
-                                variantId: item.variantId,
-                            })),
-                        },
-                    },
-                    include: {
-                        items: true,
-                    },
-                });
-                createdOrders.push(order);
-                for (const item of store.orderItems) {
-                    await tx.product.update({
-                        where: { id: item.productId },
-                        data: {
-                            saleCount: {
-                                increment: item.quantity,
-                            },
-                        },
+    private async consumeDiscount(tx: Prisma.TransactionClient, d: { id: string; perUserLimit: number }, userId: string, checkoutId: string, amount: Prisma.Decimal) {
+        const n = await tx.$executeRaw`
+    UPDATE discount_codes SET used_count = used_count + 1
+     WHERE id = ${d.id} AND is_active AND (usage_limit = 0 OR used_count < usage_limit)`;
+        if (!n) throw new BadRequestException('ظرفیت کد تخفیف تمام شد');
+        // قفل ردیف تا پایان tx نگه داشته می‌شود → شمارش per-user بدون race
+        if (d.perUserLimit > 0) {
+            const used = await tx.discountCodeUsage.count({ where: { discountCodeId: d.id, userId } });
+            if (used >= d.perUserLimit) throw new BadRequestException('سقف استفاده‌ی شما تمام شده');
+        }
+        await tx.discountCodeUsage.create({ data: { discountCodeId: d.id, userId, checkoutId, amount } });
+    }
+
+    // async createCheckout(userId: string, body: CreateCheckoutDto) {
+    //     const { address, checkout, stores } = await this.calculateCheckout(userId, body);
+    //     this.validateCheckoutResult(checkout, stores, address);
+    //     const returnGraceDays = Number(this.configService.get('return.returnGraceDays')) || 2
+    //     const dayMS = Number(this.configService.get('return.dayMS')) || 86_400_000
+    //     const returnGraceDefualt = Number(this.configService.get('return.returnGraceDefualt')) || 7
+
+    //     // return {
+    //     //     address,
+    //     //     checkout, stores
+    //     // }
+    //     return this.prisma.$transaction(async (tx) => {
+    //         const createdCheckout = await tx.checkout.create({
+    //             data: {
+    //                 checkoutNumber: this.generateCheckoutNumber(),
+    //                 commissionAmount: checkout.commissionAmount,
+    //                 salesProfit: checkout.salesProfit,
+    //                 totalAmount: checkout.totalAmount,
+    //                 discountAmount: checkout.commissionDiscountAmount || checkout.discountAmount,
+    //                 taxAmount: checkout.taxAmount,
+    //                 discountStatus: checkout.discountType,
+    //                 shippingName: address.fullName,
+    //                 shippingPhone: address.phone,
+    //                 shippingCity: address.city?.name,
+    //                 shippingProvince: address.province?.name,
+    //                 shippingAddress: address.address,
+    //                 shippingPostal: address.postalCode,
+    //                 discountId: checkout.discountCodeId || null,
+    //                 userId,
+    //                 addressId: address.id,
+    //             },
+    //         });
+    //         const createdOrders = [] as any;
+    //         for (const store of stores) {
+    //             const windrowCustom = new Date(Date.now() + Number(returnGraceDays + store.estimatedDays) * dayMS)
+    //             const windrowDefualt = new Date(Date.now() + returnGraceDefualt * dayMS)
+    //             const order = await tx.order.create({
+    //                 data: {
+    //                     orderNumber: this.generateCheckoutNumber(),
+    //                     status: 'pending',
+    //                     shippingCost: store.shippingCost,
+    //                     shippingName: store.shippingName,
+    //                     storeName: store.storeName,
+    //                     commission: store.commission,
+    //                     returnDeadline: store.estimatedDays ? windrowCustom : windrowDefualt,
+    //                     commissionAmount: store.commissionAmount,
+    //                     subtotal: store.subtotal,
+    //                     totalPrice: store.totalPrice,
+    //                     discountAmount: store.discountAmount,
+    //                     note: store.note || null,
+    //                     checkoutId: createdCheckout.id,
+    //                     storeId: store.storeId,
+    //                     userId,
+    //                     storeShippingMethodId: store.shippingId || null,
+    //                     discountCodeId: store.discountCodeId || null,
+    //                     taxAmount: store.taxAmount,
+    //                     items: {
+    //                         create: store.orderItems.map((item) => ({
+    //                             sku: item.sku,
+    //                             name: item.name,
+    //                             price: item.price,
+    //                             originalPrice: item.originalPrice,
+    //                             total: item.total,
+    //                             quantity: item.quantity,
+    //                             returnedQty: item.returnedQty ?? 0,
+    //                             attributes: item.attributes ?? null,
+    //                             colorName: item.colorName ?? null,
+    //                             colorHex: item.colorHex ?? null,
+    //                             productId: item.productId,
+    //                             storeId: item.storeId,
+    //                             variantId: item.variantId,
+    //                         })),
+    //                     },
+    //                 },
+    //                 include: {
+    //                     items: true,
+    //                 },
+    //             });
+    //             createdOrders.push(order);
+    //             for (const item of store.orderItems) {
+    //                 await tx.product.update({
+    //                     where: { id: item.productId },
+    //                     data: {
+    //                         saleCount: {
+    //                             increment: item.quantity,
+    //                         },
+    //                     },
+    //                 });
+    //                 const result = await tx.productVariant.updateMany({
+    //                     where: {
+    //                         id: item.variantId,
+    //                         quantity: {
+    //                             gte: item.quantity,
+    //                         },
+    //                     },
+    //                     data: {
+    //                         quantity: {
+    //                             decrement: item.quantity,
+    //                         },
+    //                         saleCount: {
+    //                             increment: item.quantity,
+    //                         },
+    //                     },
+    //                 });
+    //                 if (result.count === 0) {
+    //                     throw new BadRequestException(
+    //                         `موجودی محصول ${item.name} کافی نیست.`,
+    //                     );
+    //                 }
+    //             }
+    //         }
+    //         await tx.cartItem.deleteMany({ where: { userId } })
+    //         return {
+    //             success: true,
+    //             checkout: createdCheckout,
+    //             orders: createdOrders,
+    //             address,
+    //         };
+    //     });
+    // }
+
+    async createCheckout(userId: string, dto: CreateCheckoutDto, idemKey?: string) {
+        if (idemKey) {
+            const ex = await this.prisma.checkout.findUnique({ where: { userId_idempotencyKey: { userId, idempotencyKey: idemKey } } });
+            if (ex) return { success: true, checkout: ex, replay: true };
+        }
+        const calc = await this.calculateCheckout(userId, dto);      // offerها، shipping و تخفیف سروری
+        this.validateCheckoutResult(calc.checkout, calc.stores, calc.address);
+
+        try {
+            const res = await this.prisma.$transaction(async (tx) => {
+                await this.reserveStock(tx, calc.lines);
+                const checkout = await tx.checkout.create({ data: { /* ... + paymentMethod: dto.paymentMethod, idempotencyKey: idemKey */ } });
+                for (const st of calc.stores)
+                    await tx.order.create({
+                        data: { /* ... payoutAmount: st.payoutAmount, returnDeadline: null */
+                            items: { create: st.orderItems /* + offerId */ }
+                        }
                     });
-                    const result = await tx.productVariant.updateMany({
-                        where: {
-                            id: item.variantId,
-                            quantity: {
-                                gte: item.quantity,
-                            },
-                        },
-                        data: {
-                            quantity: {
-                                decrement: item.quantity,
-                            },
-                            saleCount: {
-                                increment: item.quantity,
-                            },
-                        },
-                    });
-                    if (result.count === 0) {
-                        throw new BadRequestException(
-                            `موجودی محصول ${item.name} کافی نیست.`,
-                        );
-                    }
-                }
-            }
-            await tx.cartItem.deleteMany({ where: { userId } })
-            return {
-                success: true,
-                checkout: createdCheckout,
-                orders: createdOrders,
-                address,
-            };
-        });
+                if (calc.discount) await this.consumeDiscount(tx, calc.discount, userId, checkout.id, calc.checkout.discountAmount);
+                // فقط آیتم‌های همین فروشگاه‌ها پاک شود، نه کل سبد
+                await tx.cartItem.deleteMany({ where: { userId, offerId: { in: calc.lines.map(l => l.offerId) } } });
+                // سفارش COD: status = confirmed همین‌جا (وگرنه job آزادسازی آن را لغو می‌کند)
+                return checkout;
+            }, { timeout: 15_000 });
+            await this.catalogQueue.enqueueRecompute(calc.productIds);  // بعد از commit
+            return { success: true, checkout: res };
+        } catch (e) {
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002' && idemKey) { /* درخواست همزمان هم‌کلید → همان checkout را برگردان */ }
+            throw e;
+        }
     }
 
     async getAdminOrder(query: SearchOrders) {

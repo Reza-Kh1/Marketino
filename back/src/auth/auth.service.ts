@@ -4,10 +4,8 @@ import {
   UnauthorizedException,
   ConflictException,
   BadRequestException,
-  NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   RegisterDto, LoginDto,
@@ -16,6 +14,8 @@ import {
 } from './dto/auth.dto';
 import { EmailQueueService } from '@/queues/email/email-queue.service';
 import { OtpRateService } from '@/queues/email/otp-rate.service';
+import { LoginAttemptService } from './login-attempt.service';
+import { PasswordService } from './password.service';
 
 @Injectable()
 export class AuthService {
@@ -24,6 +24,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly emailQueue: EmailQueueService,
     private readonly otpRate: OtpRateService,
+    private readonly attempts: LoginAttemptService,
+    private readonly password: PasswordService,
   ) { }
 
   private async upsertOtp(contact: string, purpose: 'auth' | 'reset' | 'verify', code: string) {
@@ -124,7 +126,7 @@ export class AuthService {
       });
       if (!user) throw new BadRequestException('کاربر یافت نشد');
 
-      const hashed = await bcrypt.hash(newPassword, 12);
+      const hashed = await this.password.hash(newPassword)
 
       await tx.otpCode.update({ where: { id: otp.id }, data: { used: true } });
       await tx.user.update({
@@ -214,8 +216,7 @@ export class AuthService {
       throw new ConflictException('این ایمیل قبلاً ثبت شده است');
     }
 
-    const salt = await bcrypt.genSalt(12);
-    const hashedPassword = await bcrypt.hash(dto.password, salt);
+    const hashedPassword = await this.password.hash(dto.password)
 
     const user = await this.prisma.user.create({
       data: {
@@ -236,12 +237,16 @@ export class AuthService {
     return { user: userWithoutPassword, token };
   }
 
-  async login(dto: LoginDto) {    
+  async login(dto: LoginDto, ip: string) {
+    const id = dto.email.toLowerCase().trim();
+    await this.attempts.assertNotLocked(id, ip);
     const user = await this.validateUser(dto.email, dto.password, true);
-    if (!user) {
-      throw new NotFoundException('نام کاربری یا رمز عبور اشتباه است');
-    }
 
+    if (!user) {
+      await this.attempts.fail(id, ip);
+      throw new UnauthorizedException('نام کاربری یا رمز عبور اشتباه است');
+    }
+    await this.attempts.clear(id, ip);
     const token = this.generateToken(user);
 
     await this.prisma.user.update({
@@ -255,7 +260,7 @@ export class AuthService {
   async loginPhone(dto: LoginDtoPhone) {
     const user = await this.validateUser(dto.phone, dto.password, false);
     if (!user) {
-      throw new NotFoundException('نام کاربری یا رمز عبور اشتباه است');
+      throw new UnauthorizedException('نام کاربری یا رمز عبور اشتباه است');
     }
 
     const token = this.generateToken(user);
@@ -286,7 +291,7 @@ export class AuthService {
     if (!user.password) return null;
     if (!user.isActive) return null;
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await this.password.compare(password, user.password)
     if (!isPasswordValid) return null;
 
     return user;

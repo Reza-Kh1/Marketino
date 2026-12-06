@@ -4,6 +4,7 @@ import PageBackground from '@/components/page/PageBackground';
 import PageHero from '@/components/page/PageHero';
 import DynamicIcon from '@/components/DynamicIcon';
 import MotionWrapper from '@/components/motion/MotionWrapper';
+import MaintenancePage from '../maintenance/page';
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await getSiteSetting('page.terms');
@@ -15,8 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const data = await getSiteSetting('page.terms');
-  if (!data || !data.isPublic) return <div>صفحه یافت نشد</div>;
 
+  if (!data || data?.isPublic === false || !data?.value) {
+    return <MaintenancePage timerDate={data?.value.maintenanceTime} />
+  }
+  
   return (
     <div className="min-h-screen relative overflow-hidden" dir="rtl">
       <PageBackground color="rose" />

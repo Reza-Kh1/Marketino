@@ -5,6 +5,7 @@ import { DiscountQueueService } from './discount-queue.service';
 import { VariantsModule } from '../../variants/variants.module'; // ✅
 import { PrismaModule } from '../../prisma/prisma.module';       // ✅ اگه global نیست
 import { DiscountProcessor } from './discount.processor';
+import { ProductsModule } from '@/products/products.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { DiscountProcessor } from './discount.processor';
     }),
     VariantsModule,
     PrismaModule,
+    ProductsModule
   ],
   providers: [DiscountQueueService, DiscountProcessor],
   exports: [DiscountQueueService],

@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { VariantsService } from '../../variants/variants.service';
 import { Processor, WorkerHost, OnWorkerEvent } from '@nestjs/bullmq';
 import pLimit from 'p-limit';
+import { ProductsService } from '@/products/products.service';
 @Processor('discount-queue', {
   concurrency: 3,                      // ✅ حداکثر ۳ تخفیف همزمان پردازش بشه
   limiter: { max: 10, duration: 1000 }, // ✅ حداکثر ۱۰ job در ثانیه شروع بشه
@@ -15,6 +16,8 @@ export class DiscountProcessor extends WorkerHost {
   constructor(
     private readonly prisma: PrismaService,
     private readonly variantsService: VariantsService,
+    private readonly productsService: ProductsService,
+
   ) {
     super();
   }
@@ -82,7 +85,10 @@ export class DiscountProcessor extends WorkerHost {
 
     const limit = pLimit(5);
     const results = await Promise.allSettled(
-      productIds.map((id) => limit(() => this.variantsService.syncProductPricing(id))),
+      productIds.map((id) => limit(() =>
+        // this.variantsService.syncProductPricing(id)
+        this.productsService.recomputeProducts(productIds)
+      )),
     );
 
     const failed = results
