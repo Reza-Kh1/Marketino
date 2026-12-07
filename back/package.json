@@ -52,6 +52,7 @@
     "sharp": "^0.33.2",
     "slugify": "^1.6.6",
     "socket.io": "^4.7.4",
+    "swagger-themes": "^1.4.3",
     "tsx": "^4.22.4",
     "uuid": "^9.0.0"
   },

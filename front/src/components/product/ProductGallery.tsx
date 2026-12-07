@@ -8,7 +8,7 @@ import { ProductImage } from "@/types/types";
 import OffBtn from "./OffBtn";
 
 interface ProductGalleryProps {
-  images: ProductImage[];
+  images: ProductImage[] | [];
   title: string;
   discountPercent?: number;
   lowStock?: boolean;

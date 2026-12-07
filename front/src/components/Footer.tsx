@@ -1,9 +1,9 @@
 // components/Footer/index.tsx
-import { getSiteSetting } from '@/lib/site-setting';
+import { getSiteSettingGroup } from '@/lib/site-setting';
 import FooterClient from './FooterClient';
 
 export default async function Footer() {
-  const data = await getSiteSetting('footer');
+  const data = await getSiteSettingGroup('footer');
   if (!data) return null;
 
   return (
@@ -21,9 +21,9 @@ export default async function Footer() {
 }
 
 function buildOrganizationJsonLd(data: any) {
-  const brand   = data['footer.brand']   || {};
+  const brand = data['footer.brand'] || {};
   const contact = data['footer.contact'] || {};
-  const social  = data['footer.social']?.items || [];
+  const social = data['footer.social']?.items || [];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://bazarche.ir';
 
   return {
@@ -39,10 +39,10 @@ function buildOrganizationJsonLd(data: any) {
     telephone: contact.phone || undefined,
     address: contact.address
       ? {
-          '@type': 'PostalAddress',
-          streetAddress: contact.address,
-          addressCountry: 'IR',
-        }
+        '@type': 'PostalAddress',
+        streetAddress: contact.address,
+        addressCountry: 'IR',
+      }
       : undefined,
     sameAs: social.map((s: any) => s.href).filter(Boolean),
   };

@@ -3,10 +3,10 @@ import { CategorysTypes } from "./category.service";
 import { TableData } from "@/components/inputs/ProductTable";
 import { AllProduct, PaginationType, Product, ProductImage } from "@/lib/api";
 import { BrandType } from "./brand.service";
+import { MediaTypeEntity } from "./media.service";
+import { VariantEntity } from "./variant.service";
 
 const BASE_URL = "/products";
-const VARIANT_URL = "variants";
-
 export interface AllProductsEntity {
     products: ProductEntity[]
     pagination: PaginationType
@@ -67,9 +67,10 @@ export interface ProductEntity {
     updatedAt: string;
     storeId: string;
     categoryId: string;
-    images: ProductImage[];
+    images: MediaTypeEntity[];
     category: CategorysTypes;
     store: StoreProduct;
+    variants: VariantEntity[]
     originalPrice: number | null
     minPrice: number | null
     discountPercent: number | null

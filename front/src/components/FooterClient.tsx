@@ -37,8 +37,7 @@ export default function FooterClient({ data }: { data: any }) {
   const social   = data?.['footer.social']   || { items: [] };
   const sections = data?.['footer.sections'] || { items: [] };
   const trust    = data?.['footer.trust']    || { items: [] };
-  const bottom   = data?.['footer.bottom']   || { copyright: 'تمامی حقوق محفوظ است', links: [] };
-
+  const bottom   = data?.['footer.bottom']   || { copyright: 'تمامی حقوق محفوظ است', links: [] };  
   return (
     <footer className="relative overflow-hidden border-t border-border/50">
       <div className="absolute inset-0 bg-linear-to-b from-card via-card to-muted/40 dark:from-zinc-950 dark:via-zinc-950/95 dark:to-zinc-900/80 -z-10" />

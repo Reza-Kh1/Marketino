@@ -20,6 +20,7 @@ import { useCategoriesProducts } from '@/hooks/category.hook';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { useSellerList } from '@/hooks/user.hook';
+import OffersManager from '../product/OffersManager';
 interface ProductFormProps {
   product?: ProductEntity | null;
   isStore?: boolean
@@ -179,6 +180,15 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
             />
           </div>
           <ProductVariantsManager categoryId={categoryId} productId={product?.id} />
+          {product?.id ? (
+            <div className="card p-4">
+              <OffersManager productId={product.id} />
+            </div>
+          ) : (
+            <div className="card p-4 text-center text-xs text-muted-foreground">
+              ابتدا محصول را ذخیره کنید، سپس می‌توانید قیمت و موجودی تعیین کنید.
+            </div>
+          )}
         </div>
 
         {/* Sidebar */}

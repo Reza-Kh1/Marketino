@@ -6,6 +6,7 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
+import { AuthUser } from '@/auth/auth-user';
 
 @ApiTags('Stores')
 @Controller('stores')
@@ -78,8 +79,8 @@ export class StoreController {
   @ApiOperation({ summary: 'Update store', description: 'Update store information.' })
   @ApiParam({ name: 'id', description: 'Store ID' })
   @ApiBody({ type: UpdateStoreDto })
-  async updateStore(@Param('id') id: string, @Body() dto: UpdateStoreDto) {
-    return this.storeService.updateStore(id, dto);
+  async updateStore(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateStoreDto) {
+    return this.storeService.updateStore(user, id, dto);
   }
 
   @Put(':id/status')

@@ -184,6 +184,7 @@ export class WalletService {
       if (new Prisma.Decimal(wallet.balance).lessThan(value)) {
         throw new BadRequestException('موجودی قابل برداشت کافی نیست');
       }
+      
       const transaction = await tx.walletTransaction.create({
         data: {
           amount: value,
@@ -204,6 +205,7 @@ export class WalletService {
       return transaction;
     });
   }
+
   async approveWithdrawal(id: string, description?: string) {
     return this.prisma.$transaction(async tx => {
       const transaction = await tx.walletTransaction.findUnique({ where: { id } })

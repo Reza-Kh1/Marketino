@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma, StoreStatus } from '@prisma/client'
 import { ConfigService } from '@nestjs/config'
 import { PrismaService } from '../prisma/prisma.service'
@@ -14,6 +14,7 @@ import {
 } from './dto/store.dto'
 import pagination from '@/common/utils/pagination'
 import { productSelector } from '@/products/products.service'
+import { AuthUser, isStaff } from '@/auth/auth-user'
 
 @Injectable()
 export class StoreService {
@@ -375,14 +376,11 @@ export class StoreService {
     return store
   }
 
-  async updateStore(
-    id: string,
-    dto: UpdateStoreDto,
-  ) {
-    return this.prisma.store.update({
-      where: { id },
-      data: dto,
-    })
+  async updateStore(user: AuthUser, id: string, dto: UpdateStoreDto) {
+    const staff = isStaff(user);
+    if (!staff && user.store?.id !== id) throw new ForbiddenException();
+    const { commissionRate, taxRate, isVerified, statusReason, ...own } = dto; // فروشنده این‌ها را نمی‌تواند عوض کند
+    return this.prisma.store.update({ where: { id }, data: staff ? dto : own });
   }
 
   async updateStoreStatus(

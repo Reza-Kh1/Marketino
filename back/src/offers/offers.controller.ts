@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { OffersService } from './offers.service';
-import { CatalogSearchDto, CreateOfferDto, SearchMyOffersDto, UpdateOfferDto } from './dto/offer.dto';
+import { CatalogSearchDto, CreateOfferDto, SearchMyOffersDto, SellOnProductDto, UpdateOfferDto } from './dto/offer.dto';
 import { SellerOnly } from '../common/decorators/seller-only.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -10,7 +10,7 @@ import { AuthUser } from '../common/types/auth-user';
 @ApiTags('Offers')
 @Controller('offers')
 export class OffersController {
-  constructor(private readonly offers: OffersService) {}
+  constructor(private readonly offers: OffersService) { }
 
   @Get('me')
   @SellerOnly()
@@ -52,5 +52,10 @@ export class OffersController {
   @ApiOperation({ summary: 'حذف پیشنهاد' })
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.offers.remove(user, id);
+  }
+
+  @Post('sell') @SellerOnly()
+  sell(@CurrentUser() user: AuthUser, @Body() dto: SellOnProductDto) {
+    return this.offers.sell(user, dto);
   }
 }

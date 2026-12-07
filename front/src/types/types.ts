@@ -24,7 +24,7 @@ export interface ProductStore {
 }
 
 export interface ProductImage {
-    alt: string;
+    alt?: string | null;
     url: string;
     sortOrder: number;
 }

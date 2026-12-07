@@ -5,9 +5,11 @@ import { CreateBankAccountDto } from './dto/bank.dts';
 @Injectable()
 export class BankAccountService {
     constructor(private readonly prisma: PrismaService) { }
+
     async findByUser(userId: string) {
-        return await this.prisma.bankAccount.findMany({ where: {}, orderBy: { createdAt: 'desc' } })
+        return await this.prisma.bankAccount.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } })
     }
+
     async create(userId: string, dto: CreateBankAccountDto) {
         const count = await this.prisma.bankAccount.count({ where: { userId } })
         if (count >= 3) {

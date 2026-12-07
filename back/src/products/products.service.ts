@@ -30,7 +30,7 @@ const SORT_ADMIN: Record<string, Prisma.ProductOrderByWithRelationInput> = {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService, private readonly configService: ConfigService) {}
+  constructor(private readonly prisma: PrismaService, private readonly configService: ConfigService) { }
 
   private limitOf(limit?: number | string) {
     return Math.min(Number(limit) || Number(this.configService.get('limit.product')) || 10, 100);
@@ -271,7 +271,7 @@ export class ProductsService {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
-        images: { orderBy: { sortOrder: 'asc' } },
+        images: { orderBy: { sortOrder: 'asc' }, select: { id: true, url: true, alt: true, sortOrder: true } },
         category: { select: { id: true, name: true, icon: true, slug: true } },
         brand: { select: { id: true, name: true } },
         store: { select: { id: true, name: true, slug: true } },

@@ -17,26 +17,18 @@ export const CreateVariantSchema = z.object({
     name: z.string()
         .min(1, "نام الزامی است")
         .max(200, "نام نباید بیشتر از 200 کاراکتر باشد"),
-    price: z.number()
-        .min(0, "قیمت نمی‌تواند منفی باشد"),
-    quantity: z.number()
-        .min(0, "تعداد نمی‌تواند منفی باشد"),
     colorId: z.string()
         .min(1, "انتخاب رنگ الزامی است"),
     productId: z.string()
         .min(1, "محصول الزامی است"),
     image: z.string().optional(),
-    discountId: z.string().optional(),
 });
 
 // اسکیما ویرایش Variant
 export const UpdateVariantSchema = z.object({
     name: z.string().optional(),
-    price: z.number().optional(),
-    quantity: z.number().optional(),
     colorId: z.string().optional(),
     image: z.string().optional(),
-    discountId: z.string().optional(),
 });
 
 // اسکیما ایجاد VariantAttribute

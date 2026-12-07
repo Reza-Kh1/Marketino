@@ -24,7 +24,6 @@ import { BrandsModule } from './brand/brand.module';
 import { ConfigModules } from './common/config/config.module';
 import { ReportModule } from './report/report.module';
 import { TicketModule } from './tickets/ticket.module';
-import { QnaModule } from './qna/qna.module';
 import { ColorsModule } from './colors/colors.module';
 import { RedisModule } from './redis/redis.module';
 import { DiscountQueueModule } from './queues/discount/discount-queue.module';
@@ -41,6 +40,9 @@ import { APP_GUARD } from '@nestjs/core'; // برای فعال‌سازی سرا
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import Redis from 'ioredis';
+import { PaymentsModule } from './payments/payments.module';
+import { ReleaseQueueModule } from './queues/release/release-queue.module';
+import { QnaModule } from './qna/qna.module';
 
 @Module({
   imports: [
@@ -52,6 +54,7 @@ import Redis from 'ioredis';
       }),
     }),
     // ماژول‌های برنامه
+    ReleaseQueueModule, PaymentsModule,
     RedisModule,
     DiscountQueueModule,
     SettlementQueueModule,
@@ -86,7 +89,6 @@ import Redis from 'ioredis';
     BankAccountModule
   ],
   controllers: [AppController],
-
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule { }

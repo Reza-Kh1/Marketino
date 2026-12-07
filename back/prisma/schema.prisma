@@ -306,6 +306,7 @@ model Offer {
   @@index([productId, status, effectivePrice])
   @@index([storeId, status])
   @@index([discountId])
+  @@index([storeId, productId])
   @@map("offers")
 }
 
@@ -385,6 +386,7 @@ model CartItem {
 
   @@unique([userId, offerId])
   @@index([userId])
+  @@index([offerId])
   @@map("cart_items")
 }
 
@@ -453,10 +455,13 @@ model Order {
   discountCode        DiscountCode?        @relation(fields: [discountCodeId], references: [id])
   walletTransactions  WalletTransaction[]
 
+  @@unique([checkoutId, storeId])
   @@index([userId])
   @@index([storeId])
   @@index([status])
   @@index([checkoutId])
+  @@index([storeId, status, createdAt])
+  @@index([createdAt])
   @@map("orders")
 }
 
@@ -493,6 +498,8 @@ model OrderItem {
   @@index([storeId])
   @@index([offerId])
   @@index([storeId, price])
+  @@index([productId])
+  @@index([variantId])
   @@map("order_items")
 }
 
@@ -646,6 +653,7 @@ model Review {
   @@index([userId])
   @@index([isApproved])
   @@index([answerId])
+  @@index([productId, isApproved, createdAt])
   @@map("reviews")
 }
 
@@ -829,6 +837,7 @@ model DiscountCodeUsage {
   amount         Decimal      @db.Decimal(12, 2)
 
   @@unique([discountCodeId, checkoutId])
+  @@index([discountCodeId, userId])
   @@index([discountCodeId])
   @@index([userId])
   @@map("discount_code_usages")
@@ -997,6 +1006,7 @@ model Qna {
   sender  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   store   Store?  @relation(fields: [storeId], references: [id], onDelete: SetNull)
 
+  @@index([userId])
   @@index([productId, status, parentId, createdAt])
   @@index([parentId, status, createdAt])
   @@index([storeId, status, parentId])

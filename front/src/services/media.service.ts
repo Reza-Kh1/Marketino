@@ -11,6 +11,19 @@ export interface MediaTypeDto {
     useCase?: MediaUseCase
 }
 
+export interface MediaTypeEntity{
+    id: string;
+    url: string;
+    alt: string;
+    useCase: MediaUseCase
+    sortOrder: number;
+    isMain: boolean;
+    createdAt: string; // یا Date
+    productId: string | null;
+    reportsId: string | null;
+    ticketMessageId: string | null;
+}
+
 export enum MediaUseCase {
     AVATAR = 'AVATAR',
     PRODUCT = 'PRODUCT',

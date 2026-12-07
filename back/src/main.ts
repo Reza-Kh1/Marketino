@@ -9,6 +9,7 @@ import cookieParser from 'cookie-parser';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { AppModule } from './app.module';
+import { SwaggerTheme, SwaggerThemeNameEnum } from 'swagger-themes';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -79,7 +80,11 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
+  const theme = new SwaggerTheme();
+  const darkStyle = theme.getBuffer(SwaggerThemeNameEnum.DARK);
+
   SwaggerModule.setup('api', app, document, {
+    customCss: darkStyle, // 👈 اینجا استفاده کن
     swaggerOptions: {
       docExpansion: 'none',
       displayRequestDuration: true,
