@@ -6,34 +6,9 @@ interface VariantForStock {
   saleCount: number;
 }
 
-/** عدد رو با جداکننده و ارقام فارسی نمایش می‌ده */
-export function toToman(value: string | number): string {
-  const n = typeof value === "string" ? Number(value) : value;
-  return n.toLocaleString("fa-IR");
-}
-
-/** آدرس نهایی تصویر روی CDN. اگه url از قبل کامل بود (http) دست‌نخورده برمی‌گردونه */
-export function resolveImageUrl(path: string): string {
-  if (!path) return "";
-  if (path.startsWith("http")) return path;
-  const base = process.env.NEXT_PUBLIC_CDN_URL ?? "";
-  return `${base.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
-}
-
 /** آیا تخفیف این وریانت الان فعاله؟ */
 export function isVariantDiscountActive(variant: ProductVariant): boolean {
   return Boolean(variant.discount?.isActive);
-}
-
-/** قیمت نهایی وریانت بعد از اعمال تخفیف (اگه فعال باشه) */
-export function getVariantFinalPrice(variant: ProductVariant): number {
-  const base = Number(variant.price);
-  if (!isVariantDiscountActive(variant) || !variant.discount) return base;
-
-  if (variant.discount.type === "percentage") {
-    return Math.round(base - (base * variant.discount.value) / 100);
-  }
-  return Math.max(0, base - variant.discount.value);
 }
 
 /** درصد تخفیف نمایشی وریانت (برای بج قرمز) */

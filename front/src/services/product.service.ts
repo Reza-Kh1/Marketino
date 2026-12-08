@@ -65,7 +65,7 @@ export interface ProductEntity {
     content: string | null;
     createdAt: string;
     updatedAt: string;
-    storeId: string;
+    createdByStoreId: string;
     categoryId: string;
     images: MediaTypeEntity[];
     category: CategorysTypes;

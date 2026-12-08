@@ -7,6 +7,7 @@ import { JwtAuthGuard } from '@/auth/guards/jwt-auth.guard';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { DefaultQueryDto } from '@/common/dtos/defualt.query.dto';
 import { AuthUser } from '@/auth/auth-user';
+import { RolesGuard } from '@/auth/guards/roles.guard';
 
 @ApiTags('Stores')
 @Controller('stores')
@@ -74,7 +75,7 @@ export class StoreController {
   }
 
   @Put(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin', 'superAdmin', 'seller')
   @ApiOperation({ summary: 'Update store', description: 'Update store information.' })
   @ApiParam({ name: 'id', description: 'Store ID' })
@@ -84,7 +85,7 @@ export class StoreController {
   }
 
   @Put(':id/status')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()
   @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'Update store status' })
@@ -95,12 +96,9 @@ export class StoreController {
   }
 
   @Post(':storeId/reviews')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth()
-  @ApiOperation({
-    summary:
-      'Create store review (حتی بدون خرید مجاز است؛ در صورت خرید verifiedPurchase + productName ست می‌شود)',
-  })
+  @ApiOperation({ summary: 'Create store review (حتی بدون خرید مجاز است؛ در صورت خرید verifiedPurchase + productName ست می‌شود)', })
   @ApiParam({ name: 'storeId', description: 'Store ID' })
   @ApiBody({ type: CreateStoreReviewDto })
   async createStoreReview(
@@ -115,7 +113,7 @@ export class StoreController {
    * Recalculate اجباری امتیاز فروشگاه از روی نظرات تاییدشده
    */
   @Post(':storeId/recalculate-rating')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('admin', 'superAdmin')
   @ApiOperation({
@@ -128,7 +126,7 @@ export class StoreController {
   }
 
   @Put('reviews/:reviewId/approve')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'Approve store review' })
@@ -138,7 +136,7 @@ export class StoreController {
   }
 
   @Put('reviews/:reviewId/reject')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'Reject store review' })
@@ -148,7 +146,7 @@ export class StoreController {
   }
 
   @Put('reviews/:reviewId/answer')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('seller', 'admin', 'superAdmin')
   @ApiOperation({ summary: 'Answer store review', description: 'Answering a pending review also approves it.' })
@@ -159,7 +157,7 @@ export class StoreController {
   }
 
   @Delete('reviews/:reviewId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('admin', 'superAdmin')
   @ApiOperation({ summary: 'Delete store review' })
@@ -169,7 +167,7 @@ export class StoreController {
   }
 
   @Patch('/:storeId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard,RolesGuard)
   @ApiBearerAuth()
   @Roles('superAdmin')
   @ApiOperation({ summary: 'Rebuild store review' })

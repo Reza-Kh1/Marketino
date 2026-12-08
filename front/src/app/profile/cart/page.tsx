@@ -1,16 +1,16 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { ShoppingBag, Trash2, Minus, Plus, ArrowLeft, Store, Package, ShoppingCart } from 'lucide-react';
 import { useCart, useDeleteFromCart, useUpdateCart } from '@/hooks/cart.hook';
 import ImgTag from '@/components/ImgTag';
 import CustomButton from '@/components/CustomButton';
-import { getVariantFinalPrice } from '@/lib/utils-product';
+import { getCartLinePricing } from '@/lib/cart-pricing';
 import MotionWrapper from '@/components/motion/MotionWrapper';
 import StepperPayment from '@/components/StepperPayment';
 import { SummarySection } from '../../checkout/SummarySection';
 import { cn } from '@/lib/utils';
+import { toToman } from '@/lib/offers';
 
 const storeGradients = [
   'from-violet-500/15 via-purple-500/10 to-transparent border-violet-500/30',
@@ -41,7 +41,7 @@ export default function CartPage() {
         در حال بارگذاری سبد خرید...
       </div>
     );
-  }
+  } 
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-linear-to-b from-slate-50 via-white to-violet-50/30 dark:from-zinc-950 dark:via-zinc-950 dark:to-violet-950/20" dir="rtl">
@@ -71,7 +71,7 @@ export default function CartPage() {
               {stores.map((storeGroup, storeIndex) => {
                 const gradientStyle = storeGradients[storeIndex % storeGradients.length];
                 return (
-                  <div key={storeGroup.storeId} className="bg-card/80 backdrop-blur-sm border border-border rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all">
+                  <div key={storeIndex} className="bg-card/80 backdrop-blur-sm border border-border rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all">
                     <div className={cn('px-5 py-3.5 bg-linear-to-r border-b flex items-center justify-between backdrop-blur-md', gradientStyle)}>
                       <div className="flex items-center gap-2.5">
                         <div className="p-2 rounded-xl bg-background/80 shadow-xs border border-border/50">
@@ -89,13 +89,12 @@ export default function CartPage() {
                     </div>
 
                     <div className="p-4 divide-y divide-border/40">
-                      {storeGroup.carts.map((item) => {
+                      {storeGroup.carts.map((item,index) => {
                         const variant = item.variant;
-                        const price = Number(variant?.price || 0);
-                        const hasDiscount = variant?.discount?.isActive;
-                        const finalUnitPrice = getVariantFinalPrice(item.variant as any);
+                        const pr = getCartLinePricing(item);
+                        const atMax = item.quantity >= pr.maxQty;
                         return (
-                          <div key={item.id} className="py-4 first:pt-0 flex flex-col sm:flex-row gap-3 sm:gap-4 relative group border-b border-border/40 last:border-0">
+                          <div key={index} className="py-4 first:pt-0 flex flex-col sm:flex-row gap-3 sm:gap-4 relative group border-b border-border/40 last:border-0">
                             <div className="flex items-start justify-between sm:justify-start shrink-0">
                               <ImgTag
                                 src={item.product.images[0]?.url}
@@ -123,8 +122,8 @@ export default function CartPage() {
                                       رنگ: <strong>{variant.color.name}</strong>
                                     </span>
                                   )}
-                                  {variant?.attributes?.map((attr) => (
-                                    <span key={attr.id} className="text-[11px] px-2.5 py-0.5 rounded-lg bg-accent/50 text-muted-foreground flex items-center gap-1 border border-border/30">
+                                  {variant?.attributes?.map((attr,index) => (
+                                    <span key={index} className="text-[11px] px-2.5 py-0.5 rounded-lg bg-accent/50 text-muted-foreground flex items-center gap-1 border border-border/30">
                                       {attr.attribute.label}: <strong className="text-foreground">{attr.value}</strong>
                                     </span>
                                   ))}
@@ -133,18 +132,46 @@ export default function CartPage() {
 
                               <div className="flex items-center justify-between pt-2 sm:pt-0 border-t border-border/20 sm:border-0">
                                 <div className="flex items-center gap-1.5 sm:gap-2 bg-accent/30 p-1 rounded-xl border border-border/50">
-                                  <CustomButton color="icon" iconStart={<Plus className="w-3.5 h-3.5" />} className="w-7 h-7 rounded-lg bg-background shadow-xs hover:bg-violet-500/10 hover:text-violet-600 transition-colors" isPending={pendingDelete || pendingUpdate} onClick={() => handleQuantity(item.id, item.quantity + 1)} />
-                                  <span className="w-6 sm:w-7 text-center font-bold text-xs sm:text-sm">{item.quantity}</span>
-                                  <CustomButton iconStart={<Minus className="w-3.5 h-3.5" />} color="icon" disabled={item.quantity <= 1} className="w-7 h-7 rounded-lg bg-background shadow-xs hover:bg-violet-500/10 hover:text-violet-600 transition-colors disabled:opacity-30" isPending={pendingDelete || pendingUpdate} onClick={() => handleQuantity(item.id, item.quantity - 1)} />
+                                  <CustomButton
+                                    color="icon" iconStart={<Plus className="w-3.5 h-3.5" />}
+                                    disabled={atMax}
+                                    className="w-7 h-7 rounded-lg bg-background shadow-xs hover:bg-violet-500/10 hover:text-violet-600 transition-colors disabled:opacity-30"
+                                    isPending={pendingDelete || pendingUpdate}
+                                    onClick={() => handleQuantity(item.id, item.quantity + 1)}
+                                  />
+                                  <span className="w-6 sm:w-7 text-center font-bold text-xs sm:text-sm tabular-nums">
+                                    {item.quantity.toLocaleString('fa-IR')}
+                                  </span>
+                                  <CustomButton
+                                    iconStart={<Minus className="w-3.5 h-3.5" />} color="icon" disabled={item.quantity <= 1}
+                                    className="w-7 h-7 rounded-lg bg-background shadow-xs hover:bg-violet-500/10 hover:text-violet-600 transition-colors disabled:opacity-30"
+                                    isPending={pendingDelete || pendingUpdate}
+                                    onClick={() => handleQuantity(item.id, item.quantity - 1)}
+                                  />
                                 </div>
-
                                 <div className="text-left">
-                                  {hasDiscount && (
-                                    <div className="text-[11px] sm:text-xs text-muted-foreground line-through">{(price * item.quantity).toLocaleString()} تومان</div>
+                                  {pr.hasDiscount && (
+                                    <div className="flex items-center justify-end gap-1.5 mb-0.5">
+                                      <span className="text-[10px] font-bold text-rose-600 bg-rose-500/10 rounded px-1.5 py-0.5">
+                                        ٪{pr.percent.toLocaleString('fa-IR')}
+                                      </span>
+                                      <span className="text-[11px] sm:text-xs text-muted-foreground line-through">
+                                        {toToman(pr.lineOriginal)}
+                                      </span>
+                                    </div>
                                   )}
-                                  <div className="font-black text-sm sm:text-base text-violet-600 dark:text-violet-400">
-                                    {(finalUnitPrice * item.quantity).toLocaleString()} تومان
+                                  <div className="font-black text-sm sm:text-base text-violet-600 dark:text-violet-400 tabular-nums">
+                                    {toToman(pr.lineFinal)} <span className="text-[10px] font-bold">تومان</span>
                                   </div>
+                                  {item.quantity > 1 && (
+                                    <div className="text-[10px] text-muted-foreground">
+                                      قیمت واحد: {toToman(pr.unitFinal)} تومان
+                                    </div>
+                                  )}
+                                  
+                                  {atMax && Number.isFinite(pr.maxQty) && (
+                                    <div className="text-[10px] text-amber-500">حداکثر موجودی فروشنده</div>
+                                  )}
                                 </div>
                               </div>
                             </div>

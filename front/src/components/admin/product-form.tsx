@@ -20,7 +20,7 @@ import { useCategoriesProducts } from '@/hooks/category.hook';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { useSellerList } from '@/hooks/user.hook';
-import OffersManager from '../product/OffersManager';
+import ProductPricing from './ProductPricing';
 interface ProductFormProps {
   product?: ProductEntity | null;
   isStore?: boolean
@@ -31,14 +31,14 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
   const [tableValue, setTableValue] = useState<TableData | null>()
   const { data: sellerList, isPending: pendingSeller } = useSellerList()
   const { register, reset, setValue, watch, getValues, handleSubmit } = useForm<ProductFormData>({
-    resolver: zodResolver(productSchema), defaultValues: { status: 'pending' }
+    resolver: zodResolver(productSchema), defaultValues: { status: 'pending', condition: 'new', isFeatured: 'false', isDigital: 'false' }
   });
   const categoryId = watch('categoryId')
   const isDigital = watch('isDigital')
   const isFeatured = watch('isFeatured')
   const brandId = watch('brandId')
   const status = watch('status')
-  const storeIds = watch('storeId')
+  const storeIds = watch('createdByStoreId')
   const condition = watch('condition')
   const router = useRouter();
   const isEdit = !!product;
@@ -62,19 +62,18 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
         metaTitle: product.metaTitle || '',
         content: product.content ? JSON.parse(product.content) : '',
         images: product?.images.map((i) => i.url) || [],
-        storeId: isStore && storeId ? storeId : product.storeId,
+        createdByStoreId: isStore && storeId ? storeId : product.createdByStoreId,
         slug: product.slug
       });
       setTableValue(product.productTable)
     } else {
       if (isStore && storeId) {
         reset({
-          storeId
+          createdByStoreId: storeId
         })
       }
     }
-  }, [product, reset]);
-
+  }, [product?.id, product?.updatedAt, reset]);
   const onSubmit = async (data: ProductFormData) => {
     try {
       const body = {
@@ -98,10 +97,14 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
         updateProduct({ id: product?.id, data: body })
       } else {
         createProduct(body, {
-          onSuccess: () => {
-            router.refresh()
-          }
-        })
+          onSuccess: (res) => router.replace(`/${isStore ? 'seller' : 'admin'}/products/${res.data.id}`),
+          onError: (e: any) => {
+            const id = e?.response?.data?.existingProductId; // محصول تکراری (slug/gtin)
+            if (id) toast('این محصول قبلاً ثبت شده', {
+              action: { label: 'رفتن به محصول', onClick: () => router.push(`/admin/products/${id}`) },
+            });
+          },
+        });
       }
     } catch (err: any) {
       toast.error(err?.message || 'خطا در ذخیره محصول');
@@ -111,9 +114,10 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
   };
 
   const onError = (err: any) => {
-    console.log(err);
-  }
-
+    const first = Object.values(err)[0] as { message?: string } | undefined;
+    toast.error(first?.message ?? 'فرم ناقص است');
+  };
+  
   return (
     <form onSubmit={handleSubmit(onSubmit, onError)} className="space-y-8">
       {/* Header */}
@@ -180,15 +184,11 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
             />
           </div>
           <ProductVariantsManager categoryId={categoryId} productId={product?.id} />
-          {product?.id ? (
-            <div className="card p-4">
-              <OffersManager productId={product.id} />
-            </div>
-          ) : (
-            <div className="card p-4 text-center text-xs text-muted-foreground">
-              ابتدا محصول را ذخیره کنید، سپس می‌توانید قیمت و موجودی تعیین کنید.
-            </div>
-          )}
+          {product?.id
+            ? <ProductPricing product={product} isStore={isStore} />
+            : <div className="card p-4 text-center text-xs text-muted-foreground">
+              بعد از ذخیره‌ی محصول، تنوع و قیمت قابل تعریف است.
+            </div>}
         </div>
 
         {/* Sidebar */}
@@ -259,9 +259,9 @@ export function ProductForm({ product, isStore = false }: ProductFormProps) {
               setValue={e => {
 
                 if (isStore && storeId) {
-                  setValue('storeId', storeId)
+                  setValue('createdByStoreId', storeId)
                 } else {
-                  setValue('storeId', e)
+                  setValue('createdByStoreId', e)
                 }
               }}
               value={storeIds}

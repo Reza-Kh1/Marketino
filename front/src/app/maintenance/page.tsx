@@ -15,6 +15,8 @@ import {
     Zap,
     ShieldCheck,
     Rocket,
+    Heart,
+    HeartOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -51,7 +53,7 @@ function FloatingGears() {
 /* ─── نوار پیشرفت متحرک ─── */
 function ProgressBar() {
     return (
-        <div className="relative w-full max-w-md mx-auto h-2 rounded-full bg-muted overflow-hidden">
+        <div className="relative w-full max-w-md mx-auto h-2 rounded-full dark:bg-muted bg-amber-100 overflow-hidden">
             <motion.div
                 initial={{ x: '-100%' }}
                 animate={{ x: '100%' }}
@@ -254,9 +256,12 @@ export default function MaintenancePage({ timerDate }: MaintenancePageType) {
                     className="mb-8 space-y-4"
                 >
                     <ProgressBar />
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex flex-col md:flex-row items-center justify-center gap-3">
+                        <div className='flex gap-3 items-center justify-center'>
                         <Clock className="w-4 h-4 text-muted-foreground" />
                         <span className="text-sm text-muted-foreground">تخمین زمان باقی‌مانده:</span>
+
+                        </div>
                         <CountdownTimer minutes={Number(initialMinutes) || 1800} />
                     </div>
                 </motion.div>
@@ -328,8 +333,8 @@ export default function MaintenancePage({ timerDate }: MaintenancePageType) {
                     className="mt-10 pt-6 border-t border-border/50"
                 >
                     <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                        با تشکر از صبوری شما — تیم بازارچه
+                        <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+                        با تشکر از صبوری شما
                     </p>
                 </motion.div>
             </div>

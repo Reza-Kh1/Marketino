@@ -1,8 +1,5 @@
 import { Star, Truck, Headphones, CreditCard, RefreshCw, Award, Eye, ShieldCheck } from "lucide-react";
-import { resolveImageUrl, toToman } from "@/lib/utils-product";
-// import { getProductBasePrice, getVariantDiscountPercent, isVariantDiscountActive, resolveImageUrl, toToman } from "@/lib/utils-product";
 import Breadcrumb from "@/components/product/Breadcrumb";
-import Featured from "@/components/product/Featured";
 import { ShareBtn } from "@/components/product/ShareBtn";
 import TabsProduct from "@/components/product/TabsProduct";
 import ProductGallery from "@/components/product/ProductGallery";
@@ -16,7 +13,7 @@ import Link from "next/link";
 import ViewTracker from "./ViewTracker";
 import { cache } from "react";
 import { ProductDetailV2 } from "@/types/product-detail";
-import { cheapestOffer, offerPricing } from "@/lib/offers";
+import { cheapestOffer, offerPricing, resolveImageUrl, toToman } from "@/lib/offers";
 import { Metadata } from "next";
 import { buildProductJsonLd, safeJsonLd } from "@/lib/product-seo";
 import ProductPurchase from "@/components/product/ProductPurchase";

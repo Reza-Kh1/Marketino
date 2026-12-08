@@ -79,16 +79,28 @@ export default function CheckoutPage() {
   }), [storesWithShipping, shippingSelections]);
 
   const handleSubmitOrder = () => {
+    if (isPendingOrder) return; // محافظ دابل‌کلیک
+
     if (!defaultAddress) {
       toast.error('لطفاً آدرس تحویل را ثبت کنید');
       setShowAddressModal(true);
       return;
     }
-    const storeWithoutShipping = storesWithShipping.find((s) => !shippingSelections[s.storeId]);
-    if (storeWithoutShipping) {
-      toast.error(`لطفاً شیوه ارسال «${storeWithoutShipping.storeName}» را انتخاب کنید`);
+    if (storesWithShipping.length === 0) {
+      toast.error('سبد خرید شما خالی است');
       return;
     }
+
+    // method باید «الان» در لیست روش‌های همین فروشگاه موجود باشد
+    // (با تغییر آدرس/استان، انتخاب قبلی ممکن است دیگر معتبر نباشد)
+    const invalid = storesWithShipping.find(
+      (s) => !s.shippingMethods.some((m: any) => m.id === shippingSelections[s.storeId]),
+    );
+    if (invalid) {
+      toast.error(`لطفاً شیوه ارسال «${invalid.storeName}» را انتخاب کنید`);
+      return;
+    }
+
     const orders = storesWithShipping.map((store) => {
       const method = store.shippingMethods.find((m: any) => m.id === shippingSelections[store.storeId]);
       const { price, maxDays } = getEffectiveShipping(method);
@@ -96,21 +108,27 @@ export default function CheckoutPage() {
         storeId: store.storeId,
         shippingId: shippingSelections[store.storeId],
         shippingName: method?.shippingMethod?.name || '',
-        shippingCost: String(price),
+        shippingCost: String(price), // فقط برای نمایش؛ بک‌اند باید دوباره حساب کند
         note: storeNotes[store.storeId] || '',
         shippingTime: maxDays || '',
       };
     });
-    orderCreate({
-      addressId: defaultAddress.id,
-      orders,
-      discountId: discountId || null,
-      paymentMethod,
-    }, {
-      onSuccess: ({ data }: any) => {
-        console.log(data);
+
+    orderCreate(
+      { addressId: defaultAddress.id, orders, discountId: discountId || null, paymentMethod },
+      {
+        onSuccess: (res: any) => {
+          const d = res?.data ?? res;
+          const payUrl = d?.paymentUrl ?? d?.payUrl ?? d?.url;
+          if (payUrl) { window.location.href = payUrl; return; } // درگاه آنلاین
+          setOrderNumber(d?.orderNumber ?? d?.order?.orderNumber ?? d?.orders?.[0]?.orderNumber ?? '');
+          setStep('success');
+          refetchCart();
+        },
+        onError: (e: any) =>
+          toast.error(e?.response?.data?.message || 'ثبت سفارش ناموفق بود؛ سبد را بررسی کنید'),
       },
-    });
+    );
   };
 
   return (
@@ -291,7 +309,7 @@ export default function CheckoutPage() {
                           rows={2}
                           value={storeNotes[store.storeId] || ''}
                           onChange={(e) => setStoreNotes((prev) => ({ ...prev, [store.storeId]: e.target.value }))}
-                          placeholder={`یادداشت برای ${store.storeName} (مثلاً: زنگ دوم)...`}
+                          placeholder={`یادداشت برای ${store.storeName} (مثلاً: به صورت حرفه ای بسته بندی شود)...`}
                           className="w-full bg-muted/40 border border-border rounded-xl p-3 text-[11px] focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500/50 transition-all resize-none"
                         />
                       </div>

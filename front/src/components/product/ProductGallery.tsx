@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import ImgTag from "@/components/ImgTag";
-import { resolveImageUrl } from "./../../lib/utils-product";
 import { ProductImage } from "@/types/types";
 import OffBtn from "./OffBtn";
+import { resolveImageUrl } from "@/lib/offers";
 
 interface ProductGalleryProps {
   images: ProductImage[] | [];

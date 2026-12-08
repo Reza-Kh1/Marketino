@@ -1,6 +1,5 @@
 import type { ProductDetailV2 } from '@/types/product-detail';
-import { offerPricing } from '@/lib/offers';
-import { resolveImageUrl } from '@/lib/utils-product';
+import { offerPricing, resolveImageUrl } from '@/lib/offers';
 
 /** جلوگیری از شکستن <script> با عنوان‌های فروشنده (XSS) */
 export const safeJsonLd = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');

@@ -99,9 +99,13 @@ export function useCreateVariant() {
 
     return useMutation({
         mutationFn: (data: CreateVariantDTO) => variantService.create(data),
-        onSuccess: () => {
+        onSuccess: (res) => {
             queryClient.invalidateQueries({ queryKey: VARIANT_KEYS.all });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
             toast.success("Variant با موفقیت ایجاد شد");
+            (res as any)?.data?.created === false
+                ? toast.info('این تنوع از قبل وجود داشت')
+                : toast.success('تنوع با موفقیت ایجاد شد');
         },
         onError: (error: any) => {
             const messages = error?.response?.data?.message;
@@ -118,6 +122,7 @@ export function useUpdateVariant() {
         mutationFn: ({ id, data }: { id: string, data: UpdateVariantDTO }) => variantService.update(id, data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: VARIANT_KEYS.all });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
             toast.success("Variant با موفقیت ویرایش شد");
         },
         onError: (error: any) => {
@@ -135,8 +140,9 @@ export function useDeleteVariant() {
     return useMutation({
         mutationFn: (id: string) => variantService.delete(id),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: VARIANT_KEYS.all });
             toast.success("Variant با موفقیت حذف شد");
+            queryClient.invalidateQueries({ queryKey: VARIANT_KEYS.all });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
         },
         onError: (error: any) => {
             const messages = error?.response?.data?.message;

@@ -15,7 +15,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly orders: OrdersService,
     private readonly gateway: ZarinpalGateway,
-  ) {}
+  ) { }
 
   /** شروع پرداخت. مبلغ همیشه از DB می‌آید، هرگز از کلاینت */
   async start(userId: string, checkoutId: string, method: 'zarinpal' | 'wallet') {
@@ -112,6 +112,12 @@ export class PaymentsService {
       return result('success', pay.checkoutId);
     } catch (e) {
       if (e instanceof CheckoutNotPayableError) {
+        const cur = await this.prisma.payment.findUnique({ where: { id: pay.id }, select: { status: true } });
+        if (cur?.status === 'paid') return result('success', pay.checkoutId); // callback اول موفق بوده
+        await this.prisma.payment.updateMany({
+          where: { id: pay.id, status: { not: 'paid' } },               // هرگز paid را overwrite نکن
+          data: { status: 'needs_refund', gatewayRef: v.refId, errorMessage: 'checkout_not_payable' },
+        });
         // پول گرفته شده ولی سفارش لغو/منقضی شده → اقدام جبرانی (بازگشت وجه دستی/خودکار)
         await this.prisma.payment.update({
           where: { id: pay.id }, data: { status: 'needs_refund', gatewayRef: v.refId, errorMessage: 'checkout_not_payable' },

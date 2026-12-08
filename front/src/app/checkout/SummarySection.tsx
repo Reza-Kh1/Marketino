@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
     DollarSign, Truck, ShieldCheck, ArrowLeft, ChevronDown, ChevronUp,
     CreditCard, CheckCircle2, Receipt, ArrowRightLeft,
@@ -12,6 +12,8 @@ import { useCart, useDeleteFromCart, useUpdateCart } from "@/hooks/cart.hook";
 import { useValidateDiscount } from "@/hooks/discount.hook";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { getCartLinePricing } from "@/lib/cart-pricing";
+import { toToman } from "@/lib/offers";
 
 const PAYMENT_METHODS = [
     { id: 'zarinpal', name: 'پرداخت آنلاین', description: 'درگاه‌های عضو شتاب', icon: CreditCard, badge: 'پیشنهادی' },
@@ -39,10 +41,11 @@ export function SummarySection({ storeShippingSelections = [], onSubmit, showPay
     const [couponError, setCouponError] = useState("");
 
     const baseCartItems = useMemo(() => (cartData?.stores || []).flatMap((s: any) => s.carts || []), [cartData]);
-    const baseTotalPrice = cartData?.totalPrice || 0;
-    const baseTotalItems = cartData?.totalItems || 0;
-    const cartItems = useMemo(() => (appliedDiscount ? appliedDiscount.stores.flatMap((s: any) => s.carts || []) : baseCartItems), [appliedDiscount, baseCartItems]);
-    const totalItems = baseTotalItems;
+    const baseTotalPrice = Number(cartData?.totalPrice || 0);
+    const totalItems = cartData?.totalItems || 0;
+
+    // لیست و جمع همیشه از خود سبد؛ کوپن جدا نشان داده می‌شود (جلوگیری از شمارش دوباره‌ی تخفیف)
+    const cartItems = baseCartItems;
     const totalPrice = appliedDiscount ? Number(appliedDiscount.totalAfterDiscount) : baseTotalPrice;
     const currentPayment = PAYMENT_METHODS.find((i) => i.id === paymentId) || PAYMENT_METHODS[0];
 
@@ -50,9 +53,10 @@ export function SummarySection({ storeShippingSelections = [], onSubmit, showPay
     const hasIncompleteShipping = showShipping && storeShippingSelections.some((s: any) => s.cost === null);
 
     const { originalPrice, productsDiscount } = useMemo(() => {
-        return cartItems.reduce((acc: any, item: any) => {
-            acc.originalPrice += Number(item.totalPrice || 0) + Number(item.totalDiscount || 0);
-            acc.productsDiscount += Number(item.totalDiscount || 0);
+        return cartItems.reduce((acc: { originalPrice: number; productsDiscount: number }, item: any) => {
+            const p = getCartLinePricing(item);
+            acc.originalPrice += p.lineOriginal;
+            acc.productsDiscount += p.lineOriginal - p.lineFinal;
             return acc;
         }, { originalPrice: 0, productsDiscount: 0 });
     }, [cartItems]);
@@ -60,6 +64,17 @@ export function SummarySection({ storeShippingSelections = [], onSubmit, showPay
     const couponSavings = appliedDiscount ? Number(appliedDiscount.discountAmount || 0) : 0;
     const payableAmount = Math.max(0, totalPrice) + totalShippingCost;
     const visibleItems = showAllItems ? cartItems : cartItems.slice(0, 6);
+
+    // سبد عوض شد (تعداد/قیمت/تخفیف فروشنده) ⇒ نتیجه‌ی قبلی کوپن معتبر نیست
+    const lastBaseTotal = useRef(baseTotalPrice);
+    useEffect(() => {
+        if (lastBaseTotal.current !== baseTotalPrice && appliedDiscount) {
+            setAppliedDiscount(null);
+            setDiscount?.(null);
+            toast.info("سبد خرید تغییر کرد؛ کد تخفیف را دوباره اعمال کنید.");
+        }
+        lastBaseTotal.current = baseTotalPrice;
+    }, [baseTotalPrice]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleApplyCoupon = (e: React.FormEvent) => {
         e.preventDefault();
@@ -145,7 +160,7 @@ export function SummarySection({ storeShippingSelections = [], onSubmit, showPay
                                 <p className="font-medium truncate">{item.product.title}</p>
                                 <span className="text-[10px] text-muted-foreground">{item.quantity} عدد {item.variant?.name && `(${item.variant.name})`}</span>
                             </div>
-                            <div className="font-bold shrink-0">{Number(item.totalPrice || 0).toLocaleString()} تومان</div>
+                            <div className="font-bold shrink-0 tabular-nums">{toToman(getCartLinePricing(item).lineFinal)} تومان</div>
                         </div>
                     ))}
                 </div>
@@ -166,6 +181,7 @@ export function SummarySection({ storeShippingSelections = [], onSubmit, showPay
                                     type="text"
                                     value={couponCode}
                                     onChange={(e) => setCouponCode(e.target.value)}
+                                    onKeyDown={(e) => { if (e.key === "Enter") handleApplyCoupon(e as any); }}
                                     placeholder="کد تخفیف..."
                                     className="w-full bg-transparent text-xs font-semibold focus:outline-none uppercase tracking-wider"
                                 />

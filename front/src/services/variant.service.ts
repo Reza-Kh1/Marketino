@@ -90,7 +90,8 @@ export const variantService = {
       `${BASE_URL}/attribute-definition?${queryString}`
     );
   },
-
+  create: (data: CreateVariantDTO) =>
+    apiClient.post<{ variant: VariantEntity; created: boolean }>(BASE_URL, data),
   createAttributeDefinition: (data: CreateAttributeDefinitionDTO) =>
     apiClient.post<AttributeDefinition>(
       `${BASE_URL}/attribute-definition`,
@@ -117,9 +118,6 @@ export const variantService = {
   // ─── Variant ───────────────────────────────────────────
   getByProduct: (productId?: string) =>
     apiClient.get<VariantEntity[]>(`${BASE_URL}/${productId}`),
-
-  create: (data: CreateVariantDTO) =>
-    apiClient.post<VariantEntity>(BASE_URL, data),
 
   update: (id: string, data: UpdateVariantDTO) =>
     apiClient.put<VariantEntity>(`${BASE_URL}/${id}`, data),

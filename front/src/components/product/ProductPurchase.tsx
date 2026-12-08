@@ -6,8 +6,8 @@ import { BadgeCheck, Check, PackageX, ShoppingCart, Store } from "lucide-react";
 import type { ProductVariantV2 } from "@/types/product-detail";
 import {
   buildOptions, cheapestOffer, getDimensions, offerPricing, pickVariant, selectionOf, sortedOffers, COLOR_KEY,
+  toToman,
 } from "@/lib/offers";
-import { toToman } from "@/lib/utils-product";
 import { cn } from "@/lib/utils";
 import { useAddToCart, useCart } from "@/hooks/cart.hook";
 import CustomButton from "../CustomButton";

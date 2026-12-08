@@ -55,6 +55,7 @@ export function useCreateOffer() {
     mutationFn: (data: CreateOfferDTO) => offerService.create(data),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: OFFER_KEYS.all });
+      qc.invalidateQueries({ queryKey: ['products'] });
       if (vars.variantId) {
         // برای تضمین رفرش لیست
       }
@@ -71,6 +72,7 @@ export function useUpdateOffer() {
       offerService.update(id, data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: OFFER_KEYS.all });
+      qc.invalidateQueries({ queryKey: ['products'] });
       toast.success("پیشنهاد با موفقیت ویرایش شد");
     },
     onError: (e) => errorToast(e, "خطا در ویرایش"),
@@ -83,8 +85,17 @@ export function useDeleteOffer() {
     mutationFn: (id: string) => offerService.remove(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: OFFER_KEYS.all });
+      qc.invalidateQueries({ queryKey: ['products'] });
       toast.success("پیشنهاد حذف شد");
     },
     onError: (e) => errorToast(e, "خطا در حذف"),
+  });
+}
+
+export function useSellOffers() {
+  return useMutation({
+    mutationFn: (data: Parameters<typeof offerService.sell>[0]) =>
+      offerService.sell(data).then((r) => r.data),
+    onError: (e) => errorToast(e, 'خطا در ثبت قیمت‌ها'),
   });
 }

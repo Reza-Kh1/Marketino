@@ -292,7 +292,7 @@ export class ProductsService {
           },
         },
       },
-    });
+    });    
     if (!product) throw new NotFoundException('محصول یافت نشد');
     return product;
   }

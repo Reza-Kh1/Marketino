@@ -13,7 +13,7 @@ export const productSchema = z.object({
   content: z.any().optional(),
   images: z.any().optional(),
   status: z.string().optional(),
-  storeId: z.string().optional(),
+  createdByStoreId: z.string().optional(),
   slug: z.string().min(5, 'اسلاگ حداقل 5 کاراکتر باشد'),
 });
 

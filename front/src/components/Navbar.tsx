@@ -112,7 +112,7 @@ export default function Navbar() {
                     value={searchValue}
                     onChange={(e) => setSearchValue(e.target.value)}
                     placeholder="جستجوی محصول، برند یا دسته‌بندی..."
-                    className="w-full h-10 pr-10 pl-24 rounded-xl bg-accent/50 border-2 border-transparent focus:border-violet-500/50 focus:bg-background focus:ring-4 focus:ring-violet-500/5 outline-none text-sm transition-all placeholder:text-muted-foreground/60"
+                    className="w-full h-10 pr-10 pl-24 rounded-xl bg-accent/50 border-2 border focus:border-violet-500/50 focus:bg-background focus:ring-4 focus:ring-violet-500/5 outline-none text-sm transition-all placeholder:text-muted-foreground/60"
                   />
                   <div className="absolute left-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                     {searchValue && (
@@ -330,133 +330,7 @@ export default function Navbar() {
 }
 
 /* ═══════════════════════════════════════════════════════
-   Bottom Navigation Bar
-   ═══════════════════════════════════════════════════════ */
-function MobileBottomNav({
-  cartCount,
-  isAuthenticated,
-  userPopupOpen,
-  setUserPopupOpen,
-  userPopupRef,
-  user,
-  isSeller,
-  isAdmin,
-  logout,
-}: {
-  cartCount: number;
-  isAuthenticated: boolean;
-  userPopupOpen: boolean;
-  setUserPopupOpen: (v: boolean) => void;
-  userPopupRef: RefObject<HTMLDivElement | null>;
-  user: any;
-  isSeller: boolean;
-  isAdmin: boolean;
-  logout: () => void;
-}) {
-  const pathname = usePathname();
-  const [activeRipple, setActiveRipple] = useState<string | null>(null);
-
-  const handleTap = (key: string) => {
-    setActiveRipple(key);
-    setTimeout(() => setActiveRipple(null), 600);
-  };
-
-  return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-50" dir="rtl" aria-label="ناوبری موبایل">
-      {/* گرادیانت محو بالا */}
-      <div className="absolute -top-12 inset-x-0 h-12 bg-gradient-to-t from-background/90 via-background/40 to-transparent pointer-events-none" />
-
-      <div className="relative">
-        {/* هاله نئونی */}
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-40 h-20 bg-violet-500/20 blur-3xl rounded-full pointer-events-none" />
-
-        <div className="relative bg-background/85 backdrop-blur-2xl border-t border-white/10 dark:border-white/5">
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-l from-transparent via-violet-500/60 to-transparent" />
-
-          {/* دکمه شناور مرکزی */}
-          <div className="absolute left-1/2 -translate-x-1/2 -top-7 z-10">
-            <CenterHomeButton href="/" active={pathname === '/'} onTap={() => handleTap('home')} />
-          </div>
-
-          <div className="max-w-md mx-auto px-2 h-[70px] flex items-center justify-between">
-            {/* راست: پروفایل + فروشگاه */}
-            <div className="flex items-center justify-around flex-1">
-              {/* پروفایل */}
-              <div className="relative" ref={userPopupRef}>
-                <BottomNavItem
-                  icon={isAuthenticated ? UserCircle : LogIn}
-                  label={isAuthenticated ? 'پروفایل' : 'ورود'}
-                  active={
-                    pathname.startsWith('/profile') ||
-                    pathname.startsWith('/login')
-                  }
-                  onClick={() => {
-                    handleTap('profile');
-                    setUserPopupOpen(!userPopupOpen);
-                  }}
-                  ripple={activeRipple === 'profile'}
-                />
-
-                <AnimatePresence>
-                  {userPopupOpen && (
-                    <ProfilePopup
-                      isAuthenticated={isAuthenticated}
-                      user={user}
-                      isSeller={isSeller}
-                      isAdmin={isAdmin}
-                      logout={logout}
-                      onClose={() => setUserPopupOpen(false)}
-                    />
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {/* فروشگاه */}
-              <BottomNavItem
-                href="/stores"
-                icon={Store}
-                label="فروشگاه"
-                active={pathname === '/stores'}
-                onTap={() => handleTap('stores')}
-                ripple={activeRipple === 'stores'}
-              />
-            </div>
-
-            {/* فضای دکمه مرکزی */}
-            <div className="w-16 shrink-0" />
-
-            {/* چپ: سبد + دسته‌بندی */}
-            <div className="flex items-center justify-around flex-1">
-              <BottomNavItem
-                href="/profile/cart"
-                icon={ShoppingCart}
-                label="سبد خرید"
-                badge={cartCount}
-                active={pathname === '/profile/cart' || pathname.startsWith('/profile/cart/')}
-                onTap={() => handleTap('cart')}
-                ripple={activeRipple === 'cart'}
-              />
-
-              <BottomNavItem
-                href="/categories"
-                icon={Grid3X3}
-                label="دسته‌بندی"
-                active={pathname === '/categories' || pathname.startsWith('/categories/')}
-                onTap={() => handleTap('categories')}
-                ripple={activeRipple === 'categories'}
-              />
-            </div>
-          </div>
-
-          <div className="h-[env(safe-area-inset-bottom)]" />
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════
-   دکمه شناور مرکزی (خانه)
+   دکمه‌ی مرکزی خانه — متعادل و شیک
    ═══════════════════════════════════════════════════════ */
 function CenterHomeButton({
   href,
@@ -468,64 +342,43 @@ function CenterHomeButton({
   onTap: () => void;
 }) {
   return (
-    <Link href={href} aria-label="خانه" onClick={onTap} className="relative block group">
+    <Link
+      href={href}
+      aria-label="خانه"
+      onClick={onTap}
+      className="relative flex flex-col items-center justify-center gap-0.5 -mt-4 group"
+    >
       <motion.span
-        animate={
-          active
-            ? { scale: [1, 1.25, 1], opacity: [0.4, 0.1, 0.4] }
-            : { scale: 1, opacity: 0.2 }
-        }
-        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute inset-0 rounded-2xl bg-violet-500/40 blur-xl"
-      />
-
-      <motion.span
-        animate={{ rotate: 360 }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-        className="absolute -inset-1.5 rounded-[20px] opacity-70"
-        style={{
-          background:
-            'conic-gradient(from 0deg, transparent 0%, #8b5cf6 25%, transparent 50%, #6366f1 75%, transparent 100%)',
-        }}
-      />
-
-      <motion.span
-        whileTap={{ scale: 0.9 }}
+        whileTap={{ scale: 0.92 }}
         className={cn(
-          'relative flex items-center justify-center w-14 h-14 rounded-2xl',
-          'bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600',
-          'shadow-2xl shadow-violet-500/50 ring-4 ring-background',
+          'relative flex items-center justify-center w-11 h-11 rounded-xl',
+          'bg-linear-to-br from-violet-500 to-indigo-600',
+          'shadow-lg shadow-violet-500/40',
+          'ring-4 ring-background',
           'transition-all duration-300'
         )}
       >
-        <span className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/30 via-transparent to-transparent" />
+        {/* بازتاب نور بالا */}
+        <span className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/25 via-transparent to-transparent" />
 
         <Home
           className={cn(
-            'w-6 h-6 text-white relative z-10 transition-transform duration-300',
+            'w-5 h-5 text-white relative z-10 transition-transform duration-300',
             active && 'scale-110'
           )}
           strokeWidth={2.5}
           fill={active ? 'currentColor' : 'none'}
         />
 
+        {/* پالس ملایم فقط وقتی فعال */}
         {active && (
           <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-white shadow-lg shadow-white/50"
+            animate={{ scale: [1, 1.3, 1], opacity: [0.5, 0, 0.5] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-0 rounded-2xl bg-violet-500/30"
           />
         )}
       </motion.span>
-
-      <span
-        className={cn(
-          'absolute -bottom-4 left-1/2 -translate-x-1/2 text-[9px] font-black whitespace-nowrap transition-colors',
-          active ? 'text-violet-600 dark:text-violet-400' : 'text-muted-foreground'
-        )}
-      >
-        خانه
-      </span>
     </Link>
   );
 }
@@ -553,10 +406,11 @@ function BottomNavItem({
   ripple?: boolean;
 }) {
   const sharedClass =
-    'relative flex flex-col items-center justify-center gap-0.5 px-3 py-2 rounded-xl transition-all duration-200 overflow-hidden';
+    'relative flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 overflow-hidden min-w-[3rem]';
 
   const content = (
     <>
+      {/* هاله‌ی فعال */}
       <AnimatePresence>
         {active && (
           <motion.span
@@ -564,20 +418,21 @@ function BottomNavItem({
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            className="absolute inset-0 rounded-xl bg-gradient-to-b from-violet-500/15 to-violet-500/5 dark:from-violet-500/20 dark:to-violet-500/10 border border-violet-500/20"
+            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+            className="absolute inset-0 rounded-xl bg-violet-500/10 dark:bg-violet-500/15 border border-violet-500/15"
           />
         )}
       </AnimatePresence>
 
+      {/* Ripple */}
       <AnimatePresence>
         {ripple && (
           <motion.span
-            initial={{ scale: 0, opacity: 0.6 }}
-            animate={{ scale: 2.5, opacity: 0 }}
+            initial={{ scale: 0, opacity: 0.5 }}
+            animate={{ scale: 2, opacity: 0 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="absolute inset-0 rounded-full bg-violet-500/30 pointer-events-none"
+            transition={{ duration: 0.5, ease: 'easeOut' }}
+            className="absolute inset-0 rounded-full bg-violet-500/25 pointer-events-none"
           />
         )}
       </AnimatePresence>
@@ -585,8 +440,10 @@ function BottomNavItem({
       <div className="relative">
         <Icon
           className={cn(
-            'w-[22px] h-[22px] transition-all duration-300',
-            active ? 'text-violet-600 dark:text-violet-400 scale-110' : 'text-muted-foreground'
+            'w-5 h-5 transition-all duration-300',
+            active
+              ? 'text-violet-600 dark:text-violet-400 scale-105'
+              : 'text-muted-foreground'
           )}
           strokeWidth={active ? 2.5 : 2}
           fill={active ? 'currentColor' : 'none'}
@@ -598,10 +455,9 @@ function BottomNavItem({
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-            className="absolute -top-2 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-br from-rose-500 to-pink-600 text-white text-[9px] font-black flex items-center justify-center shadow-lg shadow-rose-500/40 ring-2 ring-background"
+            className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-sm ring-2 ring-background"
           >
             {badge > 99 ? '99+' : badge}
-            <span className="absolute inset-0 rounded-full bg-rose-500/60 animate-ping" />
           </motion.span>
         )}
       </div>
@@ -609,7 +465,9 @@ function BottomNavItem({
       <span
         className={cn(
           'text-[9px] font-bold whitespace-nowrap transition-all duration-300',
-          active ? 'text-violet-600 dark:text-violet-400' : 'text-muted-foreground/80'
+          active
+            ? 'text-violet-600 dark:text-violet-400'
+            : 'text-muted-foreground/80'
         )}
       >
         {label}
@@ -633,7 +491,400 @@ function BottomNavItem({
 }
 
 /* ═══════════════════════════════════════════════════════
-   Popup پروفایل
+   Bottom Navigation Bar — «جزیره‌ی نور»
+   ═══════════════════════════════════════════════════════ */
+function MobileBottomNav({
+  cartCount,
+  isAuthenticated,
+  userPopupOpen,
+  setUserPopupOpen,
+  userPopupRef,
+  user,
+  isSeller,
+  isAdmin,
+  logout,
+}: {
+  cartCount: number;
+  isAuthenticated: boolean;
+  userPopupOpen: boolean;
+  setUserPopupOpen: (v: boolean) => void;
+  userPopupRef: RefObject<HTMLDivElement | null>;
+  user: any;
+  isSeller: boolean;
+  isAdmin: boolean;
+  logout: () => void;
+}) {
+  const pathname = usePathname();
+  const [activeRipple, setActiveRipple] = useState<string | null>(null);
+
+  const handleTap = (key: string) => {
+    setActiveRipple(key);
+    setTimeout(() => setActiveRipple(null), 550);
+  };
+
+  /* تشخیص آیتم فعال */
+  const isProfileActive = pathname.startsWith('/profile') || pathname.startsWith('/login');
+  const isStoresActive = pathname === '/stores' || pathname.startsWith('/stores/');
+  const isHomeActive = pathname === '/';
+  const isCartActive = pathname.startsWith('/profile/cart');
+  const isCategoriesActive = pathname === '/categories' || pathname.startsWith('/categories/');
+
+  return (
+    <nav
+      className="lg:hidden fixed bottom-0 inset-x-0 z-50 pointer-events-none"
+      dir="rtl"
+      aria-label="ناوبری موبایل"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      {/* محو نرم بالای نوار */}
+      <div className="absolute -top-20 inset-x-0 h-20 bg-gradient-to-t from-background/80 via-background/30 to-transparent pointer-events-none" />
+
+      {/* Island شناور */}
+      <div className="relative px-3 pb-3 pointer-events-auto">
+        <div className="max-w-md mx-auto relative">
+
+          {/* هاله‌ی نوری بنفش زیر کارت (عمق معلق بودن) */}
+          <div className="absolute inset-x-6 -bottom-2 h-8 bg-violet-500/25 dark:bg-violet-500/30 blur-2xl rounded-full pointer-events-none" />
+
+          {/* کارت شیشه‌ای اصلی */}
+          <div
+            className={cn(
+              'relative flex items-center justify-around px-1.5 h-[64px] rounded-2xl overflow-visible',
+              'bg-card/75 dark:bg-card/60',
+              'backdrop-blur-2xl backdrop-saturate-150',
+              'border border-border/60 dark:border-white/10',
+              'shadow-[0_10px_40px_-10px_rgba(0,0,0,0.15)] dark:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.6)]'
+            )}
+          >
+            {/* خط درخشان بالای کارت */}
+            <div className="absolute top-0 inset-x-8 h-px bg-linear-to-l from-transparent via-violet-500/60 to-transparent rounded-full" />
+
+            {/* ═══ ۱) پروفایل / ورود ═══ */}
+            <div className="relative" ref={userPopupRef}>
+              <IslandItem
+                icon={isAuthenticated ? UserCircle : LogIn}
+                label={isAuthenticated ? 'پروفایل' : 'ورود'}
+                active={isProfileActive}
+                onClick={() => {
+                  handleTap('profile');
+                  setUserPopupOpen(!userPopupOpen);
+                }}
+                ripple={activeRipple === 'profile'}
+                color="cyan"
+              />
+
+              <AnimatePresence>
+                {userPopupOpen && (
+                  <ProfilePopup
+                    isAuthenticated={isAuthenticated}
+                    user={user}
+                    isSeller={isSeller}
+                    isAdmin={isAdmin}
+                    logout={logout}
+                    onClose={() => setUserPopupOpen(false)}
+                  />
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* ═══ ۲) فروشگاه ═══ */}
+            <IslandItem
+              href="/stores"
+              icon={Store}
+              label="فروشگاه"
+              active={isStoresActive}
+              onTap={() => handleTap('stores')}
+              ripple={activeRipple === 'stores'}
+              color="amber"
+            />
+
+            {/* ═══ ۳) خانه (مرکزی — شناور) ═══ */}
+            <CenterIslandButton
+              href="/"
+              active={isHomeActive}
+              onTap={() => handleTap('home')}
+            />
+
+            {/* ═══ ۴) سبد خرید ═══ */}
+            <IslandItem
+              href="/profile/cart"
+              icon={ShoppingCart}
+              label="سبد خرید"
+              badge={cartCount}
+              active={isCartActive}
+              onTap={() => handleTap('cart')}
+              ripple={activeRipple === 'cart'}
+              color="rose"
+            />
+
+            {/* ═══ ۵) دسته‌بندی ═══ */}
+            <IslandItem
+              href="/categories"
+              icon={Grid3X3}
+              label="دسته‌بندی"
+              active={isCategoriesActive}
+              onTap={() => handleTap('categories')}
+              ripple={activeRipple === 'categories'}
+              color="emerald"
+            />
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   آیتم‌های Island — با هاله‌ی نوری از پشت شیشه
+   ═══════════════════════════════════════════════════════ */
+const ISLAND_COLORS = {
+  cyan: {
+    glow: 'bg-cyan-500/30',
+    ring: 'border-cyan-500/30',
+    dot: 'bg-cyan-500',
+    text: 'text-cyan-600 dark:text-cyan-400',
+  },
+  amber: {
+    glow: 'bg-amber-500/30',
+    ring: 'border-amber-500/30',
+    dot: 'bg-amber-500',
+    text: 'text-amber-600 dark:text-amber-400',
+  },
+  rose: {
+    glow: 'bg-rose-500/30',
+    ring: 'border-rose-500/30',
+    dot: 'bg-rose-500',
+    text: 'text-rose-600 dark:text-rose-400',
+  },
+  emerald: {
+    glow: 'bg-emerald-500/30',
+    ring: 'border-emerald-500/30',
+    dot: 'bg-emerald-500',
+    text: 'text-emerald-600 dark:text-emerald-400',
+  },
+} as const;
+
+function IslandItem({
+  href,
+  icon: Icon,
+  label,
+  badge,
+  active,
+  onClick,
+  onTap,
+  ripple,
+  color = 'cyan',
+}: {
+  href?: string;
+  icon: any;
+  label: string;
+  badge?: number;
+  active: boolean;
+  onClick?: () => void;
+  onTap?: () => void;
+  ripple?: boolean;
+  color?: keyof typeof ISLAND_COLORS;
+}) {
+  const c = ISLAND_COLORS[color];
+
+  const content = (
+    <>
+      {/* هاله‌ی نوری پشت شیشه (از پایین می‌زنه بیرون) */}
+      <AnimatePresence>
+        {active && (
+          <motion.span
+            initial={{ opacity: 0, scaleY: 0.5 }}
+            animate={{ opacity: 1, scaleY: 1 }}
+            exit={{ opacity: 0, scaleY: 0.5 }}
+            transition={{ duration: 0.3 }}
+            className={cn(
+              'absolute -bottom-2 left-1/2 -translate-x-1/2 w-10 h-6 rounded-full blur-xl',
+              c.glow
+            )}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* خط نور بالای دکمه‌ی فعال */}
+      <AnimatePresence>
+        {active && (
+          <motion.span
+            layoutId="island-active-line"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+            className={cn(
+              'absolute -top-[1px] left-1/2 -translate-x-1/2 w-6 h-[2px] rounded-full',
+              c.dot,
+              'shadow-[0_0_8px_currentColor]'
+            )}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Ripple */}
+      <AnimatePresence>
+        {ripple && (
+          <motion.span
+            initial={{ scale: 0, opacity: 0.5 }}
+            animate={{ scale: 2, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.55, ease: 'easeOut' }}
+            className={cn(
+              'absolute inset-0 rounded-full pointer-events-none',
+              c.glow
+            )}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* آیکون */}
+      <div className="relative flex flex-col items-center justify-center gap-0.5">
+        <div className="relative">
+          <Icon
+            className={cn(
+              'w-5 h-5 transition-all duration-300',
+              active ? cn(c.text, 'scale-110') : 'text-muted-foreground'
+            )}
+            strokeWidth={active ? 2.5 : 2}
+            fill={active ? 'currentColor' : 'none'}
+            fillOpacity={active ? 0.2 : 0}
+          />
+
+          {/* Badge */}
+          {badge !== undefined && badge > 0 && (
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+              className="absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-sm ring-2 ring-card"
+            >
+              {badge > 99 ? '99+' : badge}
+            </motion.span>
+          )}
+        </div>
+
+        {/* برچسب */}
+        <span
+          className={cn(
+            'text-[9px] font-bold whitespace-nowrap transition-all duration-300',
+            active ? c.text : 'text-muted-foreground/75'
+          )}
+        >
+          {label}
+        </span>
+      </div>
+    </>
+  );
+
+  const cls = cn(
+    'relative flex flex-col items-center justify-center px-2.5 py-2 rounded-xl transition-all duration-200 overflow-visible',
+    'min-w-[3rem]'
+  );
+
+  if (onClick) {
+    return (
+      <button onClick={onClick} className={cls} aria-label={label}>
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link href={href!} onClick={onTap} className={cls} aria-label={label}>
+      {content}
+    </Link>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   دکمه‌ی مرکزی — «قلب جزیره»
+   ═══════════════════════════════════════════════════════ */
+function CenterIslandButton({
+  href,
+  active,
+  onTap,
+}: {
+  href: string;
+  active: boolean;
+  onTap: () => void;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label="خانه"
+      onClick={onTap}
+      className="relative flex items-center justify-center -my-5 mx-1 group"
+    >
+      {/* هاله‌ی پالس پشت دکمه */}
+      <motion.span
+        animate={
+          active
+            ? { scale: [1, 1.3, 1], opacity: [0.4, 0.15, 0.4] }
+            : { scale: 1, opacity: 0.15 }
+        }
+        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute inset-0 rounded-2xl bg-violet-500 blur-xl"
+      />
+
+      {/* حلقه‌ی نور بالای دکمه (فقط فعال) */}
+      <AnimatePresence>
+        {active && (
+          <motion.span
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            className="absolute -inset-1 rounded-[18px] border border-violet-400/40 dark:border-violet-400/30"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* دکمه اصلی */}
+      <motion.span
+        whileTap={{ scale: 0.9 }}
+        className={cn(
+          'relative flex items-center justify-center w-12 h-12 rounded-2xl',
+          'bg-linear-to-br from-violet-500 via-purple-500 to-indigo-600',
+          'shadow-lg shadow-violet-500/50',
+          'ring-4 ring-background',
+          'transition-all duration-300'
+        )}
+      >
+        {/* درخشش بالا */}
+        <span className="absolute inset-0 rounded-2xl bg-gradient-to-b from-white/35 via-white/5 to-transparent" />
+
+        {/* حلقه‌ی داخلی (بازتاب شیشه) */}
+        <span className="absolute inset-1 rounded-xl border border-white/15" />
+
+        <Home
+          className={cn(
+            'w-5 h-5 text-white relative z-10 transition-transform duration-300 drop-shadow-md',
+            active && 'scale-110'
+          )}
+          strokeWidth={2.5}
+          fill={active ? 'currentColor' : 'none'}
+          fillOpacity={active ? 0.25 : 0}
+        />
+
+        {/* نقطه‌ی زیر آیکون (فقط فعال) */}
+        {active && (
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white shadow-[0_0_6px_white]"
+          />
+        )}
+      </motion.span>
+
+      {/* بازتاب نرم زیر دکمه روی کارت */}
+      <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-10 h-2 rounded-full bg-violet-500/25 blur-md pointer-events-none" />
+    </Link>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   Popup پروفایل — هماهنگ با جزیره
    ═══════════════════════════════════════════════════════ */
 function ProfilePopup({
   isAuthenticated,
@@ -652,122 +903,104 @@ function ProfilePopup({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20, scale: 0.9 }}
+      initial={{ opacity: 0, y: 12, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 20, scale: 0.9 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-      className="absolute bottom-full mb-5 right-1/2 translate-x-1/2 w-72 bg-card/98 backdrop-blur-2xl border border-border rounded-3xl shadow-2xl shadow-black/30 overflow-hidden z-50"
+      exit={{ opacity: 0, y: 12, scale: 0.96 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="absolute bottom-full mb-5 right-1/2 translate-x-1/2 w-64 bg-card/95 backdrop-blur-2xl border border-border/80 rounded-2xl shadow-2xl shadow-black/20 overflow-hidden z-50"
     >
-      <span className="absolute -bottom-2 right-1/2 translate-x-1/2 w-4 h-4 bg-card/98 border-r border-b border-border rotate-45" />
+      {/* هاله‌ی نوری بالای پاپ‌آپ */}
+      <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-24 h-8 bg-cyan-500/20 blur-2xl rounded-full pointer-events-none" />
 
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-l from-transparent via-violet-500/50 to-transparent" />
+      {/* فلش پایین */}
+      <span className="absolute -bottom-1.5 right-1/2 translate-x-1/2 w-3 h-3 bg-card border-r border-b border-border/80 rotate-45" />
 
       {isAuthenticated && user ? (
         <>
-          <div className="relative p-4 bg-gradient-to-bl from-violet-500/15 via-purple-500/5 to-transparent border-b border-border/50">
-            <div className="flex items-center gap-3">
+          <div className="p-3 border-b border-border/60 bg-linear-to-l from-cyan-500/10 via-transparent to-transparent">
+            <div className="flex items-center gap-2.5">
               <div className="relative">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-violet-500/30">
+                <div className="w-9 h-9 rounded-full bg-linear-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-cyan-500/30">
                   {(user.firstName || user.username || '?')[0].toUpperCase()}
                 </div>
-                <span className="absolute -bottom-0.5 -left-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-card" />
+                <span className="absolute -bottom-0.5 -left-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-card" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-black text-sm truncate">
+                <div className="font-bold text-sm truncate">
                   {user.firstName} {user.lastName}
                 </div>
-                <div className="text-[11px] text-muted-foreground truncate mt-0.5">
+                <div className="text-[11px] text-muted-foreground truncate">
                   {user.email}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="p-2">
+          <div className="p-1.5">
             {[
-              { href: '/profile', icon: User, label: 'پروفایل من', color: 'violet' },
-              { href: '/profile/orders', icon: Package, label: 'سفارشات', color: 'cyan' },
-              { href: '/tickets', icon: Ticket, label: 'پشتیبانی', color: 'amber' },
-            ].map((it, i) => (
-              <motion.div
+              { href: '/profile', icon: User, label: 'پروفایل من' },
+              { href: '/profile/orders', icon: Package, label: 'سفارشات' },
+              { href: '/tickets', icon: Ticket, label: 'پشتیبانی' },
+            ].map((it) => (
+              <Link
                 key={it.href}
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.05 }}
+                href={it.href}
+                onClick={onClose}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 text-sm transition-colors"
               >
-                <Link
-                  href={it.href}
-                  onClick={onClose}
-                  className="group flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-violet-500/10 transition-colors"
-                >
-                  <span
-                    className={cn(
-                      'w-8 h-8 rounded-lg flex items-center justify-center transition-all group-hover:scale-110',
-                      it.color === 'violet' && 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-                      it.color === 'cyan' && 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-                      it.color === 'amber' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-                    )}
-                  >
-                    <it.icon className="w-4 h-4" />
-                  </span>
-                  <span className="text-sm font-bold flex-1">{it.label}</span>
-                  <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </Link>
-              </motion.div>
+                <it.icon className="w-4 h-4 text-muted-foreground" />
+                {it.label}
+              </Link>
             ))}
           </div>
 
           {(isSeller || isAdmin) && (
-            <div className="p-2 pt-0 space-y-1">
+            <div className="p-1.5 border-t border-border/60 space-y-0.5">
               {isSeller && (
                 <Link
                   href="/seller"
                   onClick={onClose}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gradient-to-l from-violet-500/10 to-indigo-500/10 border border-violet-500/20 hover:border-violet-500/40 text-violet-600 dark:text-violet-400 text-sm font-bold transition-all"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-violet-500/10 text-violet-600 dark:text-violet-400 text-sm font-bold transition-colors"
                 >
-                  <Store className="w-4 h-4" />
-                  پنل فروشنده
+                  <Store className="w-4 h-4" /> پنل فروشنده
                 </Link>
               )}
               {isAdmin && (
                 <Link
                   href="/admin"
                   onClick={onClose}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-gradient-to-l from-fuchsia-500/10 to-purple-500/10 border border-fuchsia-500/20 hover:border-fuchsia-500/40 text-fuchsia-600 dark:text-fuchsia-400 text-sm font-bold transition-all"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-violet-500/10 text-violet-600 dark:text-violet-400 text-sm font-bold transition-colors"
                 >
-                  <LayoutDashboard className="w-4 h-4" />
-                  پنل مدیریت
+                  <LayoutDashboard className="w-4 h-4" /> پنل مدیریت
                 </Link>
               )}
             </div>
           )}
 
-          <div className="p-2 border-t border-border/50">
+          <div className="p-1.5 border-t border-border/60">
             <button
               onClick={() => { onClose(); logout(); }}
-              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-sm font-bold transition-colors w-full"
+              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-sm font-medium transition-colors w-full"
             >
-              <LogOut className="w-4 h-4" />
-              خروج از حساب
+              <LogOut className="w-4 h-4" /> خروج
             </button>
           </div>
         </>
       ) : (
-        <div className="p-5 text-center">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/30 mb-3">
-            <UserCircle className="w-7 h-7 text-white" />
+        <div className="p-4 text-center">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-linear-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-cyan-500/25 mb-3">
+            <UserCircle className="w-6 h-6 text-white" />
           </div>
-          <h4 className="font-black text-base mb-1">خوش آمدید</h4>
-          <p className="text-xs text-muted-foreground mb-4 leading-relaxed">
-            برای دسترسی به سفارشات، علاقه‌مندی‌ها و پروفایل وارد شوید
+          <h4 className="font-bold text-sm mb-1">خوش آمدید</h4>
+          <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
+            برای دسترسی به سفارشات و پروفایل وارد شوید
           </p>
           <Link
             href="/login"
             onClick={onClose}
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 text-white text-sm font-bold shadow-lg shadow-violet-500/25 active:scale-95 transition-all"
+            className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-linear-to-r from-violet-500 to-indigo-600 text-white text-sm font-bold shadow-md shadow-violet-500/25 active:scale-95 transition-all"
           >
-            <LogIn className="w-4 h-4" />
-            ورود / ثبت‌نام
+            <LogIn className="w-4 h-4" /> ورود / ثبت‌نام
           </Link>
         </div>
       )}

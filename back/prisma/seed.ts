@@ -2,8 +2,9 @@ import { PrismaClient, UserRole, StoreStatus, ProductCondition, ProductStatus, S
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
-// seller1@marketino.ir
 // superadmin@marketino.ir
+// seller1@marketino.ir
+// seller2@marketino.ir
 const images = [
   'marketino/image/2026/07/images-1-853487-2020.jpg',
   'marketino/image/2026/07/images-10-817629-1874.jpg',

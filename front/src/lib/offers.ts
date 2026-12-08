@@ -7,6 +7,18 @@ export interface OptionItem { value: string; label: string; hex?: string; state:
 
 const toMs = (d?: string | null) => (d ? new Date(d).getTime() : null);
 
+export function toToman(value: string | number): string {
+  const n = typeof value === "string" ? Number(value) : value;
+  return n.toLocaleString("fa-IR");
+}
+
+export function resolveImageUrl(path: string): string {
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  const base = process.env.NEXT_PUBLIC_CDN_URL ?? "";
+  return `${base.replace(/\/$/, "")}/${path.replace(/^\//, "")}`;
+}
+
 /** قیمت لحظه‌ای Offer. now=null (قبل از mount) یعنی هنوز هیچ تخفیفی منقضی حساب نمی‌شود */
 export function offerPricing(o: ProductOffer, now: number | null) {
   const price = Number(o.price);
@@ -17,6 +29,7 @@ export function offerPricing(o: ProductOffer, now: number | null) {
   const percent = hasDiscount && price > 0 ? Math.round(((price - final) * 100) / price) : 0;
   return { price, final, hasDiscount, percent, endsAt: hasDiscount ? ends : null };
 }
+
 
 export const sortedOffers = (v: ProductVariantV2, now: number | null) =>
   [...v.offers].sort((a, b) => offerPricing(a, now).final - offerPricing(b, now).final);

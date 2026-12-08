@@ -1,6 +1,6 @@
 import React from "react";
 import { Clock, Gift } from "lucide-react";
-import { toToman } from "./../../lib/utils-product";
+import { toToman } from "@/lib/offers";
 
 interface DiscountBoxProps {
   originalPrice: number;
