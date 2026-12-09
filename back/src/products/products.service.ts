@@ -166,7 +166,7 @@ export class ProductsService {
    * داخل تراکنش فروشنده یا از صف صدا زده می‌شود. روی Offer فروشگاه غیرفعال حساب نمی‌شود.
    */
   async recomputeProducts(ids: string[], db: Prisma.TransactionClient | PrismaService = this.prisma) {
-    if (!ids.length) return;
+    if (!ids.length) return;    
     await db.$executeRaw`
       UPDATE products p SET
         min_price        = COALESCE(a.min_price, p.min_price),

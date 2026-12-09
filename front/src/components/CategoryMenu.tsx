@@ -1,93 +1,74 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
-  ChevronLeft,
-  X,
-  Smartphone,
-  Laptop,
-  Headphones,
-  Shirt,
-  Home,
-  Sparkles,
-  Dumbbell,
-  BookOpen,
-  Grid3X3,
-  Monitor,
-  Watch,
-  Camera,
-  Gamepad2,
+  ChevronLeft, X, Grid3X3, Smartphone, Laptop, Headphones,
+  Shirt, Home, Sparkles, Dumbbell, BookOpen, Monitor, Watch,
+  Camera, Gamepad2, ChevronDown, Search,
 } from 'lucide-react';
 import { CategorysTypes } from '@/services/category.service';
 import { useCategories } from '@/hooks/category.hook';
+
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Smartphone,
-  Laptop,
-  Headphones,
-  Shirt,
-  Home,
-  Sparkles,
-  Dumbbell,
-  BookOpen,
-  Monitor,
-  Watch,
-  Camera, Gamepad2,
+  Smartphone, Laptop, Headphones, Shirt, Home, Sparkles,
+  Dumbbell, BookOpen, Monitor, Watch, Camera, Gamepad2,
 };
 
-// تغییر: نوع پارامتر به CategorysTypes
-function getCategoryName(cat: CategorysTypes) {
-  return cat.name;
-}
+/* ─── توابع کمکی ─── */
+const getName = (c: CategorysTypes) => c.name;
+const getSlug = (c: CategorysTypes) => c.slug;
+const hasChildren = (c: CategorysTypes) => !!(c.children && c.children.length > 0);
 
-// تغییر: نوع پارامتر به CategorysTypes
-function getCategorySlug(cat: CategorysTypes) {
-  return cat.slug;
-}
-
+/* ═══════════════════════════════════════════════════════
+   کامپوننت اصلی
+   ═══════════════════════════════════════════════════════ */
 export default function CategoryMenu({ className }: { className?: string }) {
-  const { data: categoriesData } = useCategories()
-
-  // Desktop
+  const { data: categoriesData } = useCategories();
   const [desktopOpen, setDesktopOpen] = useState(false);
-  // تغییر: نوع به CategorysTypes
+  const [mobileOpen, setMobileOpen] = useState(false);
   const desktopRef = useRef<HTMLDivElement>(null);
 
-  // Mobile
-  const [mobileOpen, setMobileOpen] = useState(false);
+  /* آیتم فعال دسکتاپ */
+  const [hoveredId, setHoveredId] = useState<string>('');
+  const hovered = useMemo(
+    () => categoriesData?.find((c) => c.id === hoveredId) || categoriesData?.[0] || null,
+    [hoveredId, categoriesData]
+  );
 
-  // بستن دسکتاپ با کلیک بیرون
+  /* آیتم فعال موبایل */
+  const [activeId, setActiveId] = useState<string>('');
+  const activeMain = useMemo(
+    () => categoriesData?.find((c) => c.id === activeId) || categoriesData?.[0] || null,
+    [activeId, categoriesData]
+  );
+
+  /* بستن دسکتاپ با کلیک بیرون */
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
+    const h = (e: MouseEvent) => {
       if (desktopRef.current && !desktopRef.current.contains(e.target as Node)) {
         setDesktopOpen(false);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  // جلوگیری از اسکرول
+  /* قفل اسکرول در موبایل */
   useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
-  const hasChildren = (cat: CategorysTypes) => !!(cat.children && cat.children.length > 0);
 
-  const [hoveredMain, setHoveredMain] = useState<CategorysTypes | null>(categoriesData?.length ? categoriesData[0] : null);
-  const [activeMainId, setActiveMainId] = useState<string>(categoriesData?.length ? categoriesData[0]?.id : '');
-  const activeMain = categoriesData?.find((c: CategorysTypes) => c.id === activeMainId) || categoriesData?.length ? categoriesData[0] : null;
+  const openMobile = () => {
+    setMobileOpen(true);
+    if (categoriesData?.length) setActiveId(categoriesData[0].id);
+  };
 
   return (
     <>
-      {/* ========== دکمه دسکتاپ ========== */}
+      {/* ═════════ دکمه دسکتاپ ═════════ */}
       <div className={cn('relative hidden lg:block', className)} ref={desktopRef}>
         <button
           onMouseEnter={() => setDesktopOpen(true)}
@@ -95,105 +76,150 @@ export default function CategoryMenu({ className }: { className?: string }) {
           className={cn(
             'flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200',
             desktopOpen
-              ? 'bg-primary/12 text-primary shadow-sm'
-              : 'text-foreground/80 hover:text-primary hover:bg-primary/8'
+              ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400 shadow-sm'
+              : 'text-foreground/80 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-500/10'
           )}
         >
-          <Grid3X3 className="w-4.5 h-4.5" />
+          <Grid3X3 className="w-4 h-4" />
           <span>دسته‌بندی کالاها</span>
+          <ChevronDown
+            className={cn(
+              'w-3.5 h-3.5 transition-transform duration-200',
+              desktopOpen && 'rotate-180'
+            )}
+          />
         </button>
 
-        {/* مگا منوی دسکتاپ - بزرگ‌تر */}
+        {/* ─── مگا منوی دسکتاپ ─── */}
         {desktopOpen && (
           <div
             onMouseLeave={() => setDesktopOpen(false)}
-            className="absolute top-full right-0 mt-2 w-[min(92vw,860px)] bg-card border border-border rounded-2xl shadow-2xl shadow-black/10 overflow-hidden z-50 animate-scale-in"
+            className={cn(
+              'absolute top-full right-0 mt-3 w-[min(94vw,920px)] z-50',
+              'bg-card/95 backdrop-blur-2xl border border-border/80 rounded-2xl',
+              'shadow-2xl shadow-black/15 overflow-hidden',
+              'animate-in fade-in-0 zoom-in-95 duration-200'
+            )}
           >
-            <div className="flex h-[min(70vh,480px)]">
-              {/* سایدبار دسته‌های اصلی */}
-              <div className="w-60 xl:w-64 border-l border-border bg-muted/20 overflow-y-auto">
-                {categoriesData?.map((cat: CategorysTypes) => {
-                  const Icon = cat.icon ? iconMap[cat.icon] : Grid3X3;
-                  const isActive = hoveredMain?.id === cat.id;
+            {/* خط گرادیان بالا */}
+            <div className="absolute top-0 inset-x-0 h-px bg-linear-to-l from-transparent via-violet-500/50 to-transparent" />
 
+            <div className="flex h-[min(72vh,520px)]">
+              {/* ─── سایدبار ─── */}
+              <div className="w-64 border-l border-border/60 bg-muted/30 overflow-y-auto shrink-0 py-2">
+                {categoriesData?.map((cat) => {
+                  const Icon = (cat.icon && iconMap[cat.icon]) || Grid3X3;
+                  const isActive = hovered?.id === cat.id;
                   return (
                     <button
                       key={cat.id}
-                      onMouseEnter={() => setHoveredMain(cat)}
+                      onMouseEnter={() => setHoveredId(cat.id)}
                       className={cn(
-                        'w-full flex items-center gap-3 px-4 py-3.5 text-[15px] transition-all text-right',
+                        'w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-right transition-all relative group',
                         isActive
-                          ? 'bg-primary/10 text-primary font-semibold border-r-[3px] border-primary'
-                          : 'hover:bg-muted/50 text-foreground/90'
+                          ? 'bg-card text-violet-600 dark:text-violet-400 font-bold'
+                          : 'text-foreground/85 hover:bg-card/60 hover:text-foreground'
                       )}
                     >
-                      {/* <Icon className={cn('w-5 h-5 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground')} /> */}
-                      <span className="flex-1 truncate">{getCategoryName(cat)}</span>
+                      {isActive && (
+                        <span className="absolute right-0 top-2 bottom-2 w-1 rounded-l-full bg-violet-500" />
+                      )}
+                      <span
+                        className={cn(
+                          'w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all',
+                          isActive
+                            ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
+                            : 'bg-muted/60 text-muted-foreground group-hover:bg-violet-500/10 group-hover:text-violet-500'
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="flex-1 truncate">{getName(cat)}</span>
                       {hasChildren(cat) && (
-                        <ChevronLeft className={cn('w-4 h-4', isActive ? 'text-primary' : 'opacity-40')} />
+                        <ChevronLeft
+                          className={cn(
+                            'w-3.5 h-3.5 shrink-0 transition-all',
+                            isActive ? 'text-violet-500 -translate-x-0.5' : 'opacity-40'
+                          )}
+                        />
                       )}
                     </button>
                   );
                 })}
               </div>
 
-              {/* پنل محتوا */}
-              <div className="flex-1 p-6 overflow-y-auto bg-background">
-                {hoveredMain && (
-                  <>
-                    <div className="flex items-center justify-between mb-5">
-                      <h3 className="font-bold text-lg text-foreground">
-                        {getCategoryName(hoveredMain)}
-                      </h3>
+              {/* ─── پنل محتوا ─── */}
+              <div className="flex-1 overflow-y-auto bg-background/50 relative">
+                {/* هاله‌های تزئینی */}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                  <div className="absolute top-0 left-1/4 w-64 h-64 rounded-full bg-violet-500/5 blur-3xl" />
+                  <div className="absolute bottom-0 right-1/4 w-48 h-48 rounded-full bg-cyan-500/5 blur-3xl" />
+                </div>
+
+                {hovered && (
+                  <div className="relative p-6">
+                    {/* هدر */}
+                    <div className="flex items-center justify-between mb-6 pb-4 border-b border-border/50">
+                      <div>
+                        <h3 className="font-black text-lg text-foreground">
+                          {getName(hovered)}
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {hovered.children?.length || 0} زیردسته
+                        </p>
+                      </div>
                       <Link
-                        href={`/products?category=${getCategorySlug(hoveredMain)}`}
+                        href={`/products?category=${getSlug(hovered)}`}
                         onClick={() => setDesktopOpen(false)}
-                        className="text-sm font-medium text-primary hover:underline"
+                        className="flex items-center gap-1 text-xs font-bold text-violet-600 dark:text-violet-400 hover:gap-2 transition-all"
                       >
                         مشاهده همه
+                        <ChevronLeft className="w-3.5 h-3.5" />
                       </Link>
                     </div>
 
-                    {hasChildren(hoveredMain) ? (
-                      <div className="grid grid-cols-2 gap-x-8 gap-y-5">
-                        {hoveredMain.children!.map((child: CategorysTypes) => (
-                          <div key={child.id}>
+                    {/* گرید زیردسته‌ها */}
+                    {hasChildren(hovered) ? (
+                      <div className="columns-3 gap-6 space-y-6">
+                        {hovered.children!.map((child) => (
+                          <div key={child.id} className="break-inside-avoid">
                             <Link
-                              href={`/products?category=${getCategorySlug(child)}`}
+                              href={`/products?category=${getSlug(child)}`}
                               onClick={() => setDesktopOpen(false)}
-                              className="font-semibold text-[15px] text-foreground hover:text-primary transition-colors block mb-2"
+                              className="font-bold text-[14px] text-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors inline-flex items-center gap-1 mb-2 group"
                             >
-                              {getCategoryName(child)}
+                              <span className="w-1 h-3.5 rounded-full bg-violet-500/60 group-hover:bg-violet-500 transition-colors" />
+                              {getName(child)}
                             </Link>
-
                             {hasChildren(child) && (
-                              <div className="space-y-1.5 pr-1">
-                                {child.children!.map((grand: CategorysTypes) => (
-                                  <Link
-                                    key={grand.id}
-                                    href={`/products?category=${getCategorySlug(grand)}`}
-                                    onClick={() => setDesktopOpen(false)}
-                                    className="block text-sm text-muted-foreground hover:text-primary transition-colors py-0.5"
-                                  >
-                                    {getCategoryName(grand)}
-                                  </Link>
+                              <ul className="space-y-1.5 pr-2 border-r border-border/40 mr-0.5">
+                                {child.children!.map((grand) => (
+                                  <li key={grand.id}>
+                                    <Link
+                                      href={`/products?category=${getSlug(grand)}`}
+                                      onClick={() => setDesktopOpen(false)}
+                                      className="block text-[13px] text-muted-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors py-0.5 pr-3"
+                                    >
+                                      {getName(grand)}
+                                    </Link>
+                                  </li>
                                 ))}
-                              </div>
+                              </ul>
                             )}
                           </div>
                         ))}
                       </div>
                     ) : (
                       <Link
-                        href={`/products?category=${getCategorySlug(hoveredMain)}`}
+                        href={`/products?category=${getSlug(hovered)}`}
                         onClick={() => setDesktopOpen(false)}
-                        className="inline-flex items-center gap-2 text-[15px] text-primary font-semibold hover:underline mt-2"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 text-sm font-bold hover:bg-violet-500/20 transition-all"
                       >
                         مشاهده محصولات این دسته
                         <ChevronLeft className="w-4 h-4" />
                       </Link>
                     )}
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -201,12 +227,9 @@ export default function CategoryMenu({ className }: { className?: string }) {
         )}
       </div>
 
-      {/* ========== دکمه موبایل ========== */}
+      {/* ═════════ دکمه موبایل ═════════ */}
       <button
-        onClick={() => {
-          setMobileOpen(true);
-          setActiveMainId(categoriesData?.length ? categoriesData[0]?.id : '');
-        }}
+        onClick={openMobile}
         className={cn(
           'lg:hidden p-2 rounded-xl hover:bg-muted/80 transition-colors',
           className
@@ -216,93 +239,93 @@ export default function CategoryMenu({ className }: { className?: string }) {
         <Grid3X3 className="w-5 h-5" />
       </button>
 
-      {/* ========== Drawer موبایل (شبیه دیجی‌کالا) ========== */}
+      {/* ═════════ Drawer موبایل ═════════ */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-100 lg:hidden">
+        <div className="fixed inset-0 z-[100] lg:hidden">
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-[6px] animate-fade-in"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
             onClick={() => setMobileOpen(false)}
           />
 
-          {/* پنل اصلی */}
-          <div className="absolute inset-y-0 right-0 w-full max-w-lg bg-background shadow-2xl flex flex-col animate-slide-in-right">
+          {/* پنل */}
+          <div className="absolute inset-y-0 right-0 w-full max-w-lg bg-background shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
             {/* هدر */}
             <div className="flex items-center justify-between px-4 h-14 border-b border-border shrink-0 bg-card/80 backdrop-blur-md">
-              <h2 className="font-bold text-base">دسته‌بندی کالاها</h2>
+              <h2 className="font-bold text-base flex items-center gap-2">
+                <Grid3X3 className="w-4 h-4 text-violet-500" />
+                دسته‌بندی کالاها
+              </h2>
               <button
                 onClick={() => setMobileOpen(false)}
                 className="p-2 rounded-xl hover:bg-muted transition-colors"
+                aria-label="بستن"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* بدنه: سایدبار راست + محتوا */}
+            {/* بدنه */}
             <div className="flex flex-1 overflow-hidden">
-              {/* سایدبار دسته‌های اصلی (ثابت سمت راست) */}
-              <div className="w-22 sm:w-24 border-l border-border bg-muted/30 overflow-y-auto shrink-0">
-                {categoriesData?.map((cat: CategorysTypes) => {
-                  const Icon = cat.icon ? iconMap[cat.icon] : Grid3X3;
-                  const isActive = activeMainId === cat.id;
-
+              {/* سایدبار */}
+              <div className="w-[86px] sm:w-24 border-l border-border bg-muted/30 overflow-y-auto shrink-0 py-2">
+                {categoriesData?.map((cat) => {
+                  const Icon = (cat.icon && iconMap[cat.icon]) || Grid3X3;
+                  const isActive = activeMain?.id === cat.id;
                   return (
                     <button
                       key={cat.id}
-                      onClick={() => setActiveMainId(cat.id)}
+                      onClick={() => setActiveId(cat.id)}
                       className={cn(
-                        'w-full flex flex-col items-center gap-1.5 py-3.5 px-1.5 transition-all relative',
+                        'w-full flex flex-col items-center gap-1.5 py-3 px-1 transition-all relative',
                         isActive
-                          ? 'bg-background text-primary'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                          ? 'bg-background text-violet-600 dark:text-violet-400'
+                          : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
-                      {/* خط اکتیو */}
                       {isActive && (
-                        <div className="absolute right-0 top-2 bottom-2 w-0.75 rounded-l-full bg-primary" />
+                        <div className="absolute right-0 top-2 bottom-2 w-1 rounded-l-full bg-violet-500" />
                       )}
-
                       <div
                         className={cn(
-                          'w-11 h-11 rounded-2xl flex items-center justify-center transition-all',
+                          'w-10 h-10 rounded-2xl flex items-center justify-center transition-all',
                           isActive
-                            ? 'bg-primary/12 text-primary shadow-sm'
-                            : 'bg-muted/60'
+                            ? 'bg-violet-500/15 text-violet-600 dark:text-violet-400 shadow-sm'
+                            : 'bg-muted/50'
                         )}
                       >
-                        {/* <Icon className="w-5 h-5" /> */}
+                        <Icon className="w-4 h-4" />
                       </div>
                       <span
                         className={cn(
-                          'text-[11px] font-medium text-center leading-tight px-0.5 line-clamp-2',
+                          'text-[10px] font-medium text-center leading-tight px-0.5 line-clamp-2',
                           isActive && 'font-bold'
                         )}
                       >
-                        {getCategoryName(cat)}
+                        {getName(cat)}
                       </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* محتوای زیر‌دسته‌ها */}
+              {/* محتوا */}
               <div className="flex-1 overflow-y-auto relative">
-                {/* گرادیانت پس‌زمینه ملایم */}
-                <div className="absolute inset-0 bg-linear-to-b from-primary/5 via-transparent to-violet-500/5 pointer-events-none" />
-                <div className="absolute top-0 left-0 w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-                <div className="absolute bottom-20 right-0 w-48 h-48 rounded-full bg-violet-500/10 blur-3xl pointer-events-none" />
+                <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-violet-500/5 via-transparent to-cyan-500/5" />
+                <div className="pointer-events-none absolute top-0 left-0 w-48 h-48 rounded-full bg-violet-500/10 blur-3xl" />
+                <div className="pointer-events-none absolute bottom-10 right-0 w-40 h-40 rounded-full bg-cyan-500/10 blur-3xl" />
 
                 {activeMain && (
-                  <div className="relative p-3 pb-10">
-                    {/* عنوان دسته اصلی */}
-                    <div className="flex items-center justify-between mb-4 px-1">
-                      <h3 className="font-bold text-[15px] text-foreground">
-                        {getCategoryName(activeMain)}
+                  <div className="relative p-3 pb-12">
+                    {/* هدر محتوا */}
+                    <div className="flex items-center justify-between mb-4 px-1 pb-3 border-b border-border/40">
+                      <h3 className="font-bold text-sm text-foreground">
+                        {getName(activeMain)}
                       </h3>
                       <Link
-                        href={`/products?category=${getCategorySlug(activeMain)}`}
+                        href={`/products?category=${getSlug(activeMain)}`}
                         onClick={() => setMobileOpen(false)}
-                        className="text-xs font-semibold text-primary hover:underline"
+                        className="text-[11px] font-bold text-violet-600 dark:text-violet-400 hover:underline"
                       >
                         مشاهده همه
                       </Link>
@@ -310,41 +333,24 @@ export default function CategoryMenu({ className }: { className?: string }) {
 
                     {hasChildren(activeMain) ? (
                       <div className="space-y-1">
-                        {activeMain.children!.map((child: CategorysTypes) => {
+                        {activeMain.children!.map((child) => {
                           const isLeaf = !hasChildren(child);
-
-                          // ---------- حالت برگ نهایی → نمایش با عکس ----------
                           if (isLeaf) {
                             return (
                               <Link
                                 key={child.id}
-                                href={`/products?category=${getCategorySlug(child)}`}
+                                href={`/products?category=${getSlug(child)}`}
                                 onClick={() => setMobileOpen(false)}
-                                className="flex items-center gap-3 py-2.5 px-2 rounded-xl hover:bg-primary/5 transition-colors"
+                                className="flex items-center gap-3 py-2 px-2 rounded-xl hover:bg-violet-500/5 transition-colors"
                               >
-                                <div className="w-12 h-12 rounded-full overflow-hidden bg-muted/40 border border-border/40 shrink-0">
-                                  {child.image ? (
-                                    <img
-                                      src={child.image}
-                                      alt={getCategoryName(child)}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-primary/15 to-violet-500/10">
-                                      <span className="text-base font-bold text-primary/70">
-                                        {getCategoryName(child)[0]}
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
+                                <CategoryAvatar category={child} size="md" />
                                 <span className="font-medium text-sm text-foreground">
-                                  {getCategoryName(child)}
+                                  {getName(child)}
                                 </span>
+                                <ChevronLeft className="w-4 h-4 text-muted-foreground mr-auto" />
                               </Link>
                             );
                           }
-
-                          // ---------- حالت دارای فرزند → آکاردئون تمیز ----------
                           return (
                             <AccordionItem
                               key={child.id}
@@ -356,19 +362,12 @@ export default function CategoryMenu({ className }: { className?: string }) {
                       </div>
                     ) : (
                       <Link
-                        href={`/products?category=${getCategorySlug(activeMain)}`}
+                        href={`/products?category=${getSlug(activeMain)}`}
                         onClick={() => setMobileOpen(false)}
-                        className="flex flex-col items-center justify-center py-16 gap-3 text-primary"
+                        className="flex flex-col items-center justify-center py-16 gap-3 text-violet-600 dark:text-violet-400"
                       >
-                        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-                          {activeMain.icon && iconMap[activeMain.icon] ? (
-                            (() => {
-                              const Icon = iconMap[activeMain.icon!];
-                              // return <Icon className="w-8 h-8" />;
-                            })()
-                          ) : (
-                            <Grid3X3 className="w-8 h-8" />
-                          )}
+                        <div className="w-16 h-16 rounded-2xl bg-violet-500/10 flex items-center justify-center">
+                          <Grid3X3 className="w-8 h-8" />
                         </div>
                         <span className="font-semibold text-sm">مشاهده محصولات این دسته</span>
                       </Link>
@@ -384,7 +383,49 @@ export default function CategoryMenu({ className }: { className?: string }) {
   );
 }
 
-// تغییر: نوع props به CategorysTypes
+/* ═══════════════════════════════════════════════════════
+   آواتار دسته
+   ═══════════════════════════════════════════════════════ */
+function CategoryAvatar({
+  category,
+  size = 'md',
+}: {
+  category: CategorysTypes;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const sizeCls = {
+    sm: 'w-10 h-10',
+    md: 'w-11 h-11',
+    lg: 'w-14 h-14',
+  }[size];
+
+  return (
+    <div
+      className={cn(
+        sizeCls,
+        'rounded-full overflow-hidden bg-muted/40 border border-border/40 shrink-0'
+      )}
+    >
+      {category.image ? (
+        <img
+          src={category.image}
+          alt={getName(category)}
+          className="w-full h-full object-cover"
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-violet-500/15 to-blue-500/10">
+          <span className="text-sm font-bold text-violet-600/70">
+            {getName(category)[0]}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════
+   آکاردئون
+   ═══════════════════════════════════════════════════════ */
 function AccordionItem({
   category,
   onClose,
@@ -395,79 +436,48 @@ function AccordionItem({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="w-full">
-      {/* هدر آکاردئون */}
+    <div className="rounded-xl overflow-hidden">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-3 py-2.5 px-2 rounded-xl hover:bg-primary/5 transition-colors"
+        className={cn(
+          'w-full flex items-center gap-3 py-2 px-2 rounded-xl transition-colors',
+          open ? 'bg-violet-500/5' : 'hover:bg-violet-500/5'
+        )}
       >
-        {/* عکس کوچک */}
-        <div className="w-12 h-12 rounded-full overflow-hidden bg-muted/40 border border-border/40 shrink-0">
-          {category.image ? (
-            <img
-              src={category.image}
-              alt={getCategoryName(category)}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-primary/15 to-violet-500/10">
-              <span className="text-base font-bold text-primary/70">
-                {getCategoryName(category)[0]}
-              </span>
-            </div>
-          )}
-        </div>
-
+        <CategoryAvatar category={category} size="md" />
         <span className="flex-1 text-right font-medium text-sm text-foreground">
-          {getCategoryName(category)}
+          {getName(category)}
         </span>
-
         <ChevronLeft
           className={cn(
             'w-4 h-4 text-muted-foreground transition-transform duration-300',
-            open && '-rotate-90'
+            open ? '-rotate-90' : ''
           )}
         />
       </button>
 
-      {/* زیرمنوها */}
       <div
         className={cn(
           'overflow-hidden transition-all duration-300 ease-in-out',
-          open ? 'max-h-125 opacity-100' : 'max-h-0 opacity-0'
+          open ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
         )}
       >
-        {/* فقط یک خط جداکننده */}
-        <div className="border-t border-border/50 mx-2" />
-
-        <div className="pt-2 pb-1 grid grid-cols-3 gap-2">
-          {category.children!.map((grand: CategorysTypes) => (
-            <Link
-              key={grand.id}
-              href={`/products?category=${getCategorySlug(grand)}`}
-              onClick={onClose}
-              className="flex flex-col items-center gap-1.5 group py-1.5"
-            >
-              <div className="w-14 h-14 rounded-full overflow-hidden bg-muted/30 border border-border/40 group-hover:border-primary/50 transition-all">
-                {grand.image ? (
-                  <img
-                    src={grand.image}
-                    alt={getCategoryName(grand)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-primary/10 to-violet-500/10">
-                    <span className="text-sm font-bold text-primary/60">
-                      {getCategoryName(grand)[0]}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <span className="text-[11px] font-medium text-center text-foreground/90 group-hover:text-primary transition-colors line-clamp-2 leading-tight px-0.5">
-                {getCategoryName(grand)}
-              </span>
-            </Link>
-          ))}
+        <div className="pt-2 pb-3">
+          <div className="grid grid-cols-3 gap-1.5">
+            {category.children!.map((grand) => (
+              <Link
+                key={grand.id}
+                href={`/products?category=${getSlug(grand)}`}
+                onClick={onClose}
+                className="flex flex-col items-center gap-1.5 group py-2 px-1 rounded-xl hover:bg-violet-500/5 transition-colors"
+              >
+                <CategoryAvatar category={grand} size="lg" />
+                <span className="text-[11px] font-medium text-center text-foreground/90 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors line-clamp-2 leading-tight">
+                  {getName(grand)}
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </div>

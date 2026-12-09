@@ -20,7 +20,7 @@ export class DiscountsService {
     private readonly queue: DiscountQueueService,
     private readonly offers: OffersService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   // ───────────── helpers ─────────────
   /** فروشنده فقط تخفیف‌های فروشگاه خودش را می‌بیند/تغییر می‌دهد */
@@ -80,7 +80,7 @@ export class DiscountsService {
   async listDiscount(user: AuthUser) {
     return this.prisma.discountCode.findMany({
       where: { status: 'PRODUCT', ...this.ownerWhere(user) },
-      select: { id: true, code: true, isActive: true, type: true, value: true, storeId: true },
+      select: { id: true, code: true, isActive: true, type: true, value: true, storeId: true, startsAt: true, endsAt: true },
       orderBy: { createdAt: 'desc' },
       take: 200,
     });

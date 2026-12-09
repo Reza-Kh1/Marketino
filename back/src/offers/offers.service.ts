@@ -367,6 +367,7 @@ export class OffersService {
       FROM discount_codes d
       WHERE d.id = o.discount_id AND o.effective_price <> ${EFFECTIVE_PRICE_SQL}
       RETURNING o.product_id`;
+
     const ids = [...new Set(rows.map((r) => r.product_id))];
     await this.recomputeInChunks(ids);
     return ids.length;

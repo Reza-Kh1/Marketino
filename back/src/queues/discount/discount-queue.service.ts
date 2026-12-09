@@ -12,7 +12,7 @@ const JOB_OPTS = {
 export class DiscountQueueService implements OnModuleInit {
   private readonly logger = new Logger(DiscountQueueService.name);
 
-  constructor(@InjectQueue(DISCOUNT_QUEUE) private readonly queue: Queue) {}
+  constructor(@InjectQueue(DISCOUNT_QUEUE) private readonly queue: Queue) { }
 
   async onModuleInit() {
     try {

@@ -11,8 +11,6 @@ CREATE INDEX IF NOT EXISTS wt_settle_idx ON wallet_transactions (settlement_date
   WHERE type = 'sale_settlement' AND status = 'pending' AND settlement_date IS NOT NULL;
 
 ALTER TABLE offers ADD CONSTRAINT offers_qty_nonneg CHECK (quantity >= 0);
-ALTER TABLE wallets ADD CONSTRAINT wallets_nonneg
-  CHECK (balance >= 0 AND pending_balance >= 0 AND withdraw_balance >= 0);
 
 ALTER TABLE offers ADD CONSTRAINT offers_price_ok CHECK (price > 0 AND effective_price >= 0 AND effective_price <= price);
 ALTER TABLE wallets ADD CONSTRAINT wallets_nonneg CHECK (balance >= 0 AND pending_balance >= 0 AND withdraw_balance >= 0 AND frozen_balance >= 0);

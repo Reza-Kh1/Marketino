@@ -18,7 +18,7 @@ export class DiscountProcessor extends WorkerHost {
 
   async process(job: Job) {
     switch (job.name) {
-      case DISCOUNT_JOB.EXPIRE: {
+      case DISCOUNT_JOB.EXPIRE: {        
         const d = await this.prisma.discountCode.findUnique({ where: { id: job.data.discountId }, select: { status: true } });
         if (!d) return { skipped: true };
         await this.prisma.discountCode.update({ where: { id: job.data.discountId }, data: { isActive: false } });
@@ -42,8 +42,7 @@ export class DiscountProcessor extends WorkerHost {
         if (fixed) this.logger.warn(`reconcile fixed ${fixed} products`);
         return { fixed };
       }
-      default:
-        this.logger.warn(`Unknown job name received: ${job.name}`);
+      default:        this.logger.warn(`Unknown job name received: ${job.name}`);
         return { skipped: true };
     }
   }

@@ -24,6 +24,7 @@ export class DiscountsController {
   @SellerOnly()
   @ApiOperation({ summary: 'لیست سبک تخفیف‌های محصول (برای فرم Offer)' })
   listDiscount(@CurrentUser() user: AuthUser) {
+    
     return this.discountsService.listDiscount(user);
   }
 
